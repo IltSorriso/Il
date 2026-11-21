@@ -108,9 +108,10 @@ combustível, `+` no pattern — estão em
       `Motivo` distinto, 9 folhas recusadas como "não é bolha"
 - [x] **Leis e provas** (`LAWS.bend` / `PROOF.bend`) — 2 leis + 2 vetores,
       `--verdict` verde e **3/3 mutantes mortos** (`make mutantes`)
-- [x] **BLAKE3 em Bend, um bloco** (`nucleo/blake3.bend`) — G, 7 rodadas,
-      permutação, flags e saída XOR; 3/3 vetores batem
-- [ ] BLAKE3 por chunk (até 1024 B) e árvore
+- [x] **BLAKE3 em Bend, chunk** (`nucleo/blake3.bend`) — compressão, encadeamento
+      de até 16 blocos, flags START/END/ROOT; **8/8 vetores** batem (0, 1, 63,
+      64, 100, 1023, 1024 bytes e "abc")
+- [ ] BLAKE3 em árvore (mensagem > 1024 B) e codificação hexadecimal
 - [ ] Núcleo completo (portões de conteúdo, licença e reunião)
 - [ ] BLAKE3 em Bend (árvore + prova de pedaço)
 - [ ] Paridade diferencial e mutação

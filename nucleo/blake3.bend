@@ -162,12 +162,58 @@ def palavras16(+bs: List<&2, U32>) -> List<&2, U32>:
     palavra(8n, bs),  palavra(9n, bs),  palavra(10n, bs), palavra(11n, bs),
     palavra(12n, bs), palavra(13n, bs), palavra(14n, bs), palavra(15n, bs) ]
 
-# --- hash de um bloco (até 64 bytes) ---------------------------------------
+# --- camada de CHUNK (até 1024 bytes = 16 blocos) -------------------------
+#
+# Um chunk encadeia blocos de 64 bytes. O primeiro leva CHUNK_START (1); o
+# último leva CHUNK_END (2). Quando o chunk é a raiz (mensagem inteira), o
+# último bloco leva também ROOT (8) e a saída é a forma XOR; senão a saída é o
+# valor de encadeamento (as 8 primeiras palavras do estado).
 
-# flags: CHUNK_START=1, CHUNK_END=2, ROOT=8  ->  11
-def hash1(+bs: List<&2, U32>) -> List<&2, U32>:
-  +m = palavras16(bs)
-  saida(rondas(7n, 0n, estado(iv(), m, U32.from_nat(List.length(&2, U32, bs)), 11), m))
+# As 16 palavras do bloco `j` (64 bytes a partir de 64*j).
+def bloco(+j: Nat, +bs: List<&2, U32>) -> List<&2, U32>:
+  +base = Nat.mul(j, 16n)
+  [ palavra(Nat.add(base, 0n), bs),  palavra(Nat.add(base, 1n), bs),
+    palavra(Nat.add(base, 2n), bs),  palavra(Nat.add(base, 3n), bs),
+    palavra(Nat.add(base, 4n), bs),  palavra(Nat.add(base, 5n), bs),
+    palavra(Nat.add(base, 6n), bs),  palavra(Nat.add(base, 7n), bs),
+    palavra(Nat.add(base, 8n), bs),  palavra(Nat.add(base, 9n), bs),
+    palavra(Nat.add(base, 10n), bs), palavra(Nat.add(base, 11n), bs),
+    palavra(Nat.add(base, 12n), bs), palavra(Nat.add(base, 13n), bs),
+    palavra(Nat.add(base, 14n), bs), palavra(Nat.add(base, 15n), bs) ]
+
+# Comprime um bloco e devolve as 16 palavras do estado.
+def comprime(+cv: List<&2, U32>, +j: Nat, +bs: List<&2, U32>,
+             tam: U32, flags: U32) -> List<&2, U32>:
+  +m = bloco(j, bs)
+  rondas(7n, 0n, estado(cv, m, tam, flags), m)
+
+def nBlocos(tam: Nat) -> Nat:
+  Nat.max(1n, Nat.div(Nat.add(tam, 63n), 64n))
+
+# `n` = blocos restantes (encolhe: termina); `ini` = 1 no primeiro bloco.
+# `restante` = bytes ainda não consumidos; o último bloco usa esse tamanho.
+def chunkGo(n: Nat, +j: Nat, ini: Nat, +cv: List<&2, U32>, +bs: List<&2, U32>,
+            restante: Nat) -> List<&2, U32>:
+  match n:
+    case 0n:
+      cv
+    case 1n+p:
+      match p:
+        case 0n:
+          # último bloco de uma mensagem de um chunk: é a raiz
+          saida(comprime(cv, j, bs, U32.from_nat(restante), U32.from_nat(Nat.add(ini, 10n))))
+        case 1n+q:
+          # O valor de encadeamento é a SAÍDA XOR do bloco (as 8 primeiras
+          # palavras de v[i]^v[i+8]), não v[0..7]. Foi o bug que fez 100 bytes
+          # divergirem enquanto 64 batia.
+          chunkGo(p, Nat.add(j, 1n), 0n,
+                  saida(comprime(cv, j, bs, 64, U32.from_nat(ini))),
+                  bs, Nat.sub(restante, 64n))
+
+# BLAKE3 de mensagem de até 1024 bytes (um chunk, que é a raiz).
+def hashChunk(+bs: List<&2, U32>) -> List<&2, U32>:
+  +tam = List.length(&2, U32, bs)
+  chunkGo(nBlocos(tam), 0n, 1n, iv(), bs, tam)
 
 # --- exibição e teste ------------------------------------------------------
 
@@ -178,10 +224,17 @@ def mostra(ws: List<&2, U32>) -> String:
     case Con{h, t}:
       U32.show(h) ++ " " ++ mostra(t)
 
-# "abc" em bytes = [97, 98, 99]
-# Esperado (palavras little-endian): 2897426276 860964408 1966847743 3045931559
-#                                    1180222792 64715101 1822176765 2241707477
+def as(n: Nat) -> List<&2, U32>:
+  match n:
+    case 0n:
+      Nil{}
+    case 1n+p:
+      97 <> as(p)
+
 def main() -> IO(Unit):
   do IO<Unit>:
-    IO.print("abc  = " ++ mostra(hash1([97, 98, 99])))
-    IO.print("abcd = " ++ mostra(hash1([97, 98, 99, 100])))
+    IO.print("1     = " ++ mostra(hashChunk(as(1n))))
+    IO.print("64    = " ++ mostra(hashChunk(as(64n))))
+    IO.print("100   = " ++ mostra(hashChunk(as(100n))))
+    IO.print("1023  = " ++ mostra(hashChunk(as(1023n))))
+    IO.print("1024  = " ++ mostra(hashChunk(as(1024n))))
