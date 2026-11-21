@@ -31,12 +31,13 @@ aviso do que **não** fazer.
 
 | Se você quer… | Leia |
 |---|---|
+| **as regras de como programar aqui** | [`agentes.md`](agentes.md) — comece por ele |
 | **o que** o sistema é, em regras verificáveis | [`ESPECIFICACAO.md`](ESPECIFICACAO.md) |
 | **por que** cada escolha, e seu preço | [`DECISOES.md`](DECISOES.md) |
 | ver a especificação **executando** | `nucleo/` + `tests/` — em **Bend** |
 | ver o juiz decidindo | `nucleo/juiz.bend` + `tests/juiz.bend` |
 
-Ordem: **LEIAME → ESPECIFICAÇÃO → DECISÕES → `ref/il.py`**.
+Ordem: **agentes.md → LEIAME → ESPECIFICAÇÃO → DECISÕES → `nucleo/`**.
 
 ---
 
@@ -61,7 +62,10 @@ vocabulário é **código**, não dado: não há exceção estrutural.
 
 ```
 il-limpo/
+├── agentes.md         # AGENTS.md: como programar Bend 2 aqui
 ├── ESPECIFICACAO.md   # normativo: R1–R25, I1–I8
+├── LAWS.bend          # as leis (escritas pelo humano)
+├── PROOF.bend         # as provas (escritas pela IA)
 ├── DECISOES.md        # ADRs: o que se ganhou e o que se pagou
 ├── nucleo/            # núcleo em Bend 2 — o portão é aqui
 ├── tests/             # testes escritos em Bend
@@ -79,7 +83,9 @@ especificação) e o teste — não uma tradução paralela.
 ## Rodar a referência
 
 ```bash
-make testar       # os testes do núcleo, EM BEND — é o portão
+make testar       # testes do núcleo, em Bend
+make verificar    # provas + kernel provado em Lean
+make tudo         # o portão completo — antes de commitar
 ```
 
 Hoje: **9/9** no parser (`tests/texto.bend`) e **11/11** no juiz
@@ -99,7 +105,8 @@ combustível, `+` no pattern — estão em
 - [x] Autoteste com **14/14** casos (um por portão, cada um disparando o `Motivo` certo)
 - [x] Corpus de 22 objetos gerado, verificado: 10 bolhas `Ok`, 3 quebradas com
       `Motivo` distinto, 9 folhas recusadas como "não é bolha"
-- [ ] Núcleo em Bend 2 + leis
+- [x] **Leis e provas** (`LAWS.bend` / `PROOF.bend`) — 4 leis, `--verdict` verde
+- [ ] Núcleo completo (portões de conteúdo, licença e reunião)
 - [ ] BLAKE3 em Bend (árvore + prova de pedaço)
 - [ ] Paridade diferencial e mutação
 - [ ] Interface e janela de contexto

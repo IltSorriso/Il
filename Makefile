@@ -1,25 +1,34 @@
 # ---------------------------------------------------------------------------
 # Makefile — Il v3.
 #
-# Tudo roda em Bend. Não há segunda implementação: o portão é o núcleo.
+# Tudo roda em Bend. O portão é o núcleo: testes + leis + kernel.
+# Ver agentes.md §4.
 # ---------------------------------------------------------------------------
+
+export PATH := $(HOME)/.elan/bin:$(PATH)
 
 BEND ?= bend
 
-.DEFAULT_GOAL := testar
-.PHONY: help testar tudo limpar
+.DEFAULT_GOAL := tudo
+.PHONY: help testar provar verificar tudo limpar
 
 help: ## mostra esta ajuda
 	@echo "il-limpo — alvos:"
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
 	  | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
-testar: ## os testes do núcleo, em Bend — é o portão
+testar: ## testes do núcleo, em Bend
 	$(BEND) tests/texto.bend
 	@echo
 	$(BEND) tests/juiz.bend
 
-tudo: testar ## hoje é o mesmo; cresce quando houver corpus e leis
+provar: ## portão de provas (LAWS -> PROOF)
+	$(BEND) PROOF.bend
 
-limpar: ## remove artefatos
+verificar: provar ## provas + kernel provado em Lean
+	$(BEND) PROOF.bend --verdict
+
+tudo: testar verificar ## o portão completo (use antes de commitar)
+
+limpar: ## remove artefatos gerados
 	rm -f *.olean nucleo/*.olean tests/*.olean

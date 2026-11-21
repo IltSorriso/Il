@@ -1,0 +1,47 @@
+import Base
+import ./LAWS.bend as Laws
+
+# ===========================================================================
+# PROOF.bend — as provas das leis de LAWS.bend.
+#
+# QUEM ESCREVE É A IA, junto com o código. `law foo` é provada por `def Laws.foo`.
+#
+# Bend não tem táticas: proposição é tipo, prova é `def`.
+#   {==}    reflexividade (os dois lados computam ao mesmo termo)
+#   %e : P  reescreve com e : {a == b : T}; `_` marca o lado substituído
+#
+# Duas formas que funcionaram aqui, e que valem registrar:
+#   - caso base: `{==}`
+#   - passo indutivo: a chamada recursiva É a hipótese de indução, e pode ser
+#     devolvida como termo (`Laws.drop_tudo(t)`) quando a meta já é exatamente
+#     a conclusão dela.
+# ===========================================================================
+
+# PROVA da LEI 1 — análise de casos sobre s.
+#   Nil: dropN(Nil, 0n) = Nil.
+#   Con: dropN(h<>t, 0n) = h<>t.
+def Laws.drop_zero(s):
+  match s:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      {==}
+
+# PROVA da LEI 2 — indução em s.
+#   Nil: 0 caracteres; nada a tirar.
+#   Con: tamChars(h<>t) = 1 + tamChars(t), então dropN devolve
+#        dropN(t, tamChars(t)) — que é exatamente a hipótese de indução.
+def Laws.drop_tudo(s):
+  match s:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      Laws.drop_tudo(t)
+
+# PROVA da LEI 3 — o veredito computa.
+def Laws.valida_aprova():
+  {==}
+
+# PROVA da LEI 4 — o veredito computa.
+def Laws.sem_tipo_reprova():
+  {==}
