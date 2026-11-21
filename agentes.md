@@ -70,7 +70,8 @@ Regras duras:
 3. **A IA não edita `LAWS.bend`.** Se uma lei parece errada, o agente diz por quê
    e espera decisão humana.
 4. Lei que não pode falhar é comentário. Toda lei nova precisa de um **mutante**
-   que a mate antes de contar como cobertura.
+   que a mate antes de contar como cobertura — e o mutante entra em
+   `tools/mutantes.sh`, que o portão roda.
 
 Hoje, em `LAWS.bend`:
 
@@ -78,8 +79,12 @@ Hoje, em `LAWS.bend`:
 |---|---|
 | `drop_zero` | tirar zero caracteres não muda a lista |
 | `drop_tudo` | tirar o comprimento inteiro esvazia a lista |
-| `valida_aprova` | a bolha canônica mínima é aceita |
-| `sem_tipo_reprova` | sem `tipo` o veredito é `Erro{Forma}` |
+| `vetor_valida` | (vetor) a bolha canônica mínima é aceita |
+| `vetor_sem_tipo` | (vetor) sem `tipo` o veredito é `Erro{Forma}` |
+
+As duas últimas são **vetores de regressão**, não teoremas: fixam um caso
+concreto, como `abc_vector` no `bend-sha256`. Nomeá-los `vetor_*` é o que
+impede a contagem de leis de mentir.
 
 ---
 
@@ -106,7 +111,8 @@ Consequência prática: se você quiser validar `nucleo/`, escreva um caso em
 make testar      # testes em Bend: parser + juiz
 make provar      # bend PROOF.bend            → ALL PROOFS CHECK
 make verificar   # bend PROOF.bend --verdict  → kernel provado em Lean
-make tudo        # os três
+make mutantes    # quebra o código de propósito: as leis têm de matar
+make tudo        # os quatro
 ```
 
 **Nada é commitado com `SOME PROOFS FAIL`.** Nada é commitado com teste
@@ -191,7 +197,7 @@ Antes de dizer "pronto", o agente confirma:
 
 1. rodei `bend guide` e li `docs/BEND-NA-PRATICA.md`;
 2. não toquei em `LAWS.bend`;
-3. toda lei nova tem prova em `PROOF.bend` e um mutante que a mata;
+3. toda lei nova tem prova em `PROOF.bend` e um mutante em `tools/mutantes.sh`;
 4. `make tudo` está verde (testes + provas + kernel);
 5. o commit tem mensagem dizendo o **porquê**, não só o quê;
 6. se algo da especificação não pôde ser honrado, **eu disse** — não escondi.

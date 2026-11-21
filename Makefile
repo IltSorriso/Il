@@ -10,7 +10,7 @@ export PATH := $(HOME)/.elan/bin:$(PATH)
 BEND ?= bend
 
 .DEFAULT_GOAL := tudo
-.PHONY: help testar provar verificar tudo limpar
+.PHONY: help testar provar verificar mutantes tudo limpar
 
 help: ## mostra esta ajuda
 	@echo "il-limpo — alvos:"
@@ -28,7 +28,10 @@ provar: ## portão de provas (LAWS -> PROOF)
 verificar: provar ## provas + kernel provado em Lean
 	$(BEND) PROOF.bend --verdict
 
-tudo: testar verificar ## o portão completo (use antes de commitar)
+mutantes: ## prova que as leis pegam erro (3 mutantes devem morrer)
+	@tools/mutantes.sh
+
+tudo: testar verificar mutantes ## o portão completo (use antes de commitar)
 
 limpar: ## remove artefatos gerados
 	rm -f *.olean nucleo/*.olean tests/*.olean

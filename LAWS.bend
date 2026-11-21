@@ -25,12 +25,15 @@ law drop_tudo:
   for +s: List<&2, Char>
   {T.dropN(s, T.tamChars(s)) == Nil{} : List<&2, Char>}
 
-# LEI 3 (juiz) — uma bolha canônica mínima é aceita.
+# VETOR 3 (juiz) — uma bolha canônica mínima é aceita.
+# Vetores são REGRESSÃO, não teorema: fixam comportamento num caso concreto,
+# como `abc_vector` no bend-sha256. Nomeados assim para não inflar a contagem
+# de leis de verdade.
 # Vetor concreto, como o `abc_vector` do bend-sha256: fixa o comportamento
 # no caso mais simples e quebra se a cadeia de portões mudar de ordem.
-law valida_aprova:
+law vetor_valida:
   {J.conferirForma("tipo: anotacao\nconteudo: blake3:abc\nlicenca: reservado\n") == J.Ok{} : J.Veredito}
 
-# LEI 4 (juiz) — sem `tipo` não é bolha, e o veredito diz isso.
-law sem_tipo_reprova:
+# VETOR 4 (juiz) — sem `tipo` não é bolha, e o veredito diz isso.
+law vetor_sem_tipo:
   {J.conferirForma("conteudo: blake3:abc\nlicenca: reservado\n") == J.Erro{J.Forma{}} : J.Veredito}

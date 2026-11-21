@@ -39,9 +39,9 @@ def Laws.drop_tudo(s):
       Laws.drop_tudo(t)
 
 # PROVA da LEI 3 — o veredito computa.
-def Laws.valida_aprova():
+def Laws.vetor_valida():
   {==}
 
 # PROVA da LEI 4 — o veredito computa.
-def Laws.sem_tipo_reprova():
+def Laws.vetor_sem_tipo():
   {==}
