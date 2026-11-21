@@ -1,0 +1,5 @@
+tipo: pacote
+nome: meu-projeto
+partes: blake3:6b4b8735c57428cda66f408dac9d799a3fe06c26559aeb1f916e8d6e660a6629,blake3:989ad5738929d9a2afe8d6c43957cecc53c6743f79824ace6db97bd8d41e7c9a
+empacotado: nao
+licenca: blake3:2b046da5a7562bed50c81d3b8724fe9f794bdf0eac46bc20d9e0931e268f48a8

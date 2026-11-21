@@ -1,0 +1,13 @@
+# gerados
+*.olean
+*.c
+*.gpu
+build/
+
+# editores
+\#*\#
+.\#*
+*~
+
+# recibos
+recibo-*.txt

@@ -1,0 +1,5 @@
+tipo: agente
+nome: agente-exemplo
+papel: le o acervo e responde
+contexto: blake3:80e9979a153677f0b5ca3e83772212c235eddac2a707d0a602476d1d65c28491
+licenca: blake3:2b046da5a7562bed50c81d3b8724fe9f794bdf0eac46bc20d9e0931e268f48a8
