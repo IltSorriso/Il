@@ -21,6 +21,8 @@ testar: ## testes do núcleo, em Bend
 	$(BEND) tests/texto.bend
 	@echo
 	$(BEND) tests/juiz.bend
+	@echo
+	$(BEND) tests/blake3.bend
 
 provar: ## portão de provas (LAWS -> PROOF)
 	$(BEND) PROOF.bend
