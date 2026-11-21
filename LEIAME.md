@@ -34,7 +34,7 @@ aviso do que **não** fazer.
 | **o que** o sistema é, em regras verificáveis | [`ESPECIFICACAO.md`](ESPECIFICACAO.md) |
 | **por que** cada escolha, e seu preço | [`DECISOES.md`](DECISOES.md) |
 | ver a especificação **executando** | `nucleo/` + `tests/` — em **Bend** |
-| conferir contra uma segunda opinião | `ref/` — referência em Python (opcional) |
+| ver o juiz decidindo | `nucleo/juiz.bend` + `tests/juiz.bend` |
 
 Ordem: **LEIAME → ESPECIFICAÇÃO → DECISÕES → `ref/il.py`**.
 
@@ -64,16 +64,15 @@ il-limpo/
 ├── ESPECIFICACAO.md   # normativo: R1–R25, I1–I8
 ├── DECISOES.md        # ADRs: o que se ganhou e o que se pagou
 ├── nucleo/            # núcleo em Bend 2 — o portão é aqui
-├── ref/               # referência em Python (segunda opinião, opcional)
 ├── tests/             # testes escritos em Bend
+├── corpus/            # 22 objetos congelados (fixture)
 ├── corpus/            # objetos de teste, gerados a partir da spec
 └── tools/             # paridade, mutação, re-endereçamento
 ```
 
-**A regra dos dois**: `nucleo/` é a implementação de produção e o **portão é
-nela** (`make testar`). `ref/` é escrita a partir da **especificação** e serve
-como segunda opinião: quando as duas divergem, uma está errada — e descobrir
-qual é o trabalho.
+**Uma implementação só.** Não há segunda versão para divergir: o portão é
+`make testar`, e roda em Bend. O que garante a correção é a lei (§11 da
+especificação) e o teste — não uma tradução paralela.
 
 ---
 
@@ -81,15 +80,12 @@ qual é o trabalho.
 
 ```bash
 make testar       # os testes do núcleo, EM BEND — é o portão
-make autoteste    # oráculo opcional: 14 casos da referência em Python
-make corpus       # gera o acervo de exemplo (22 objetos)
-make verificar    # verifica todos pela referência
-make tudo         # todos
 ```
 
-O parser do texto canônico já está em Bend (`nucleo/texto.bend`) e passa 9/9
-casos. Os idiomas que ele exigiu — máquina de estado, combustível, `+` no
-pattern — estão em [`docs/BEND-NA-PRATICA.md`](docs/BEND-NA-PRATICA.md).
+Hoje: **9/9** no parser (`tests/texto.bend`) e **11/11** no juiz
+(`tests/juiz.bend`). Os idiomas que o Bend exigiu — máquina de estado,
+combustível, `+` no pattern — estão em
+[`docs/BEND-NA-PRATICA.md`](docs/BEND-NA-PRATICA.md).
 
 ---
 
@@ -97,8 +93,9 @@ pattern — estão em [`docs/BEND-NA-PRATICA.md`](docs/BEND-NA-PRATICA.md).
 
 - [x] Especificação v3 (R1–R25, I1–I8)
 - [x] Registro de decisões com preço declarado
-- [x] Referência em Python: forma canônica, endereço, portões, `Motivo` tipado
 - [x] **Parser canônico em Bend** (`nucleo/texto.bend`) — 9/9 casos em Bend
+- [x] **Juiz, camada de forma** (`nucleo/juiz.bend`) — tabela fechada de
+      espécies, forma canônica por reconstrução, prazo, `Motivo` tipado — 11/11
 - [x] Autoteste com **14/14** casos (um por portão, cada um disparando o `Motivo` certo)
 - [x] Corpus de 22 objetos gerado, verificado: 10 bolhas `Ok`, 3 quebradas com
       `Motivo` distinto, 9 folhas recusadas como "não é bolha"

@@ -1,0 +1,101 @@
+import Base
+import ../nucleo/juiz.bend as J
+
+# ===========================================================================
+# testes do juiz (camada de forma) — escritos e rodados em Bend.
+#
+#   bend tests/juiz.bend
+#
+# Cada linha imprime `ok` ou `FALHA` com o caso e o veredito obtido.
+# ===========================================================================
+
+def nomeMotivo(m: J.Motivo) -> String:
+  match m:
+    case J.Forma{}:
+      "forma"
+    case J.EspecieDesconhecida{}:
+      "especie-desconhecida"
+    case J.ConteudoAusente{}:
+      "conteudo-ausente"
+    case J.ReuniaoQuebrada{}:
+      "reuniao-quebrada"
+    case J.PrazoInvalido{}:
+      "prazo-invalido"
+    case J.LicencaAusente{}:
+      "licenca-ausente"
+    case J.LicencaNaoResolve{}:
+      "licenca-nao-resolve"
+    case J.LicencaNaoECatalogo{}:
+      "licenca-nao-e-catalogo"
+
+def mostraV(v: J.Veredito) -> String:
+  match v:
+    case J.Ok{}:
+      "ok"
+    case J.Erro{m}:
+      nomeMotivo(m)
+
+def veredito(b: Bool) -> String:
+  match b:
+    case True{}:
+      "ok   "
+    case False{}:
+      "FALHA"
+
+def confere(nome: String, +obtido: String, esperado: String) -> IO(Unit):
+  do IO<Unit>:
+    IO.print(veredito(String.eq(obtido, esperado)) ++ " " ++ nome ++ " = " ++ obtido)
+
+# --- textos de teste -------------------------------------------------------
+
+def VALIDA() -> String:
+  "tipo: anotacao\nconteudo: blake3:abc\nlicenca: reservado\n"
+
+def SEM_LICENCA() -> String:
+  "tipo: anotacao\nconteudo: blake3:abc\n"
+
+def CAMPO_A_MAIS() -> String:
+  "tipo: anotacao\nconteudo: blake3:abc\nlicenca: reservado\nextra: x\n"
+
+def ORDEM_TROCADA() -> String:
+  "tipo: anotacao\nlicenca: reservado\nconteudo: blake3:abc\n"
+
+def ESPECIE_ESTRANHA() -> String:
+  "tipo: pepino\na: b\n"
+
+def SEM_NEWLINE() -> String:
+  "tipo: anotacao\nconteudo: blake3:abc\nlicenca: reservado"
+
+def DECL_OK() -> String:
+  "tipo: declaracao\nramo: x\nprazo: 2027-03-15\ntexto: blake3:abc\nlicenca: reservado\n"
+
+def DECL_MES13() -> String:
+  "tipo: declaracao\nramo: x\nprazo: 2027-13-15\ntexto: blake3:abc\nlicenca: reservado\n"
+
+def DECL_DIA45() -> String:
+  "tipo: declaracao\nramo: x\nprazo: 2027-03-45\ntexto: blake3:abc\nlicenca: reservado\n"
+
+def DECL_SEM_PRAZO() -> String:
+  "tipo: declaracao\nramo: x\ntexto: blake3:abc\nlicenca: reservado\n"
+
+def DECL_PRAZO_CURTO() -> String:
+  "tipo: declaracao\nramo: x\nprazo: 2027-3-15\ntexto: blake3:abc\nlicenca: reservado\n"
+
+def main() -> IO(Unit):
+  do IO<Unit>:
+    IO.print("— juiz: camada de forma —")
+
+    confere("bolha válida",        mostraV(J.conferirForma(VALIDA())), "ok")
+    confere("sem licença",         mostraV(J.conferirForma(SEM_LICENCA())), "forma")
+    confere("campo a mais",        mostraV(J.conferirForma(CAMPO_A_MAIS())), "forma")
+    confere("ordem trocada",       mostraV(J.conferirForma(ORDEM_TROCADA())), "forma")
+    confere("espécie estranha",    mostraV(J.conferirForma(ESPECIE_ESTRANHA())), "especie-desconhecida")
+    confere("sem newline final",   mostraV(J.conferirForma(SEM_NEWLINE())), "forma")
+
+    confere("declaração válida",   mostraV(J.conferirForma(DECL_OK())), "ok")
+    confere("mês 13",              mostraV(J.conferirForma(DECL_MES13())), "prazo-invalido")
+    confere("dia 45",              mostraV(J.conferirForma(DECL_DIA45())), "prazo-invalido")
+    # campo obrigatório AUSENTE é falha de FORMA (R4: nem um a mais, nem um a menos);
+    # `prazo-invalido` é para valor presente e malformado.
+    confere("sem o campo prazo",   mostraV(J.conferirForma(DECL_SEM_PRAZO())), "forma")
+    confere("prazo 2027-3-15",     mostraV(J.conferirForma(DECL_PRAZO_CURTO())), "prazo-invalido")
