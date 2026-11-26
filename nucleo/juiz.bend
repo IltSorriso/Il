@@ -277,6 +277,16 @@ def passoLic0(v: Maybe<List<&2, Char>>, +itens: List<&2, D.Item>) -> Portao:
     case Some{+cs}:
       passoLic1(ehReservado(String.from_list(cs)), String.from_list(cs), itens)
 
+def ehPassou(p: Portao) -> Bool:
+  match p:
+    case Passou{}:
+      True{}
+    case _:
+      False{}
+
+def avaliaLicencaTexto(+v: String, +itens: List<&2, D.Item>) -> Portao:
+  passoLic1(ehReservado(v), v, itens)
+
 def avaliaLicenca(v: Maybe<List<&2, Char>>, +itens: List<&2, D.Item>) -> Portao:
   passoLic0(v, itens)
 

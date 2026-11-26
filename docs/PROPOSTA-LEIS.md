@@ -250,5 +250,12 @@ registro. Os 11 testes seguem verdes — o comportamento não mudou.
 `Erro{LicencaNaoResolve}`; apontar para objeto que não é `licenca` dá
 `Erro{LicencaNaoECatalogo}`.
 
-**A seguir:** o módulo `spec/` — a transcrição independente de R10/R11, sem a
-qual a LEI 2 seria o portão concordando consigo mesmo.
+**Módulo `spec/` — feito.** `spec/licenca.bend` transcreve R10/R11 sem importar
+`nucleo/`, e com formulação **diferente**: conta quantos objetos casam endereço e
+tipo, em vez de parar no primeiro achado. A ponte (`spec/ponte.bend`) converte e
+compara; o diferencial roda 10 casos, incluindo depósito com endereço duplicado.
+
+**Falta:** a lei universal `licenca_concorda`. O obstáculo é o mesmo de sempre —
+provar exige caso sobre `String.eq(...)`, que é valor computado, e indução sobre
+a contagem. O caminho é provar uma **lei parametrizada pelos booleanos** e
+instanciá-la; está registrado como o próximo trabalho, não como feito.

@@ -68,6 +68,7 @@ il-limpo/
 ├── PROOF.bend         # as provas (escritas pela IA)
 ├── DECISOES.md        # ADRs: o que se ganhou e o que se pagou
 ├── nucleo/            # núcleo em Bend 2 — o portão é aqui
+├── spec/              # transcrição independente das regras (não importa nucleo/)
 ├── tests/             # testes escritos em Bend
 ├── corpus/            # 22 objetos congelados (fixture)
 ├── corpus/            # objetos de teste, gerados a partir da spec
@@ -116,7 +117,9 @@ combustível, `+` no pattern — estão em
       decisão D aprovada; 11/11 testes preservados
 - [x] **Portão de licença com resolução** (decisão B) — `reservado`, ou endereço
       que resolve e é espécie `licenca`; três motivos distintos; 16/16 testes
-- [ ] Módulo `spec/` e a lei `impl == spec` (o próximo bloco)
+- [x] **Módulo `spec/`** — transcrição independente de R10/R11, com formulação
+      diferente (contagem × cadeia) e **diferencial 10/10** contra o núcleo
+- [ ] A lei universal `impl == spec` (exige indução sobre a contagem)
 - [ ] Núcleo completo (portões de conteúdo e reunião)
 - [ ] BLAKE3 em Bend (árvore + prova de pedaço)
 - [ ] Paridade diferencial e mutação
