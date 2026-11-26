@@ -38,6 +38,8 @@ def nomeMotivo(m: J.Motivo) -> String:
       "conteúdo ausente"
     case J.ConteudoForjado{}:
       "conteúdo forjado"
+    case J.TamanhoDivergente{}:
+      "tamanho divergente"
     case J.ReuniaoQuebrada{}:
       "reunião quebrada"
     case J.PrazoInvalido{}:

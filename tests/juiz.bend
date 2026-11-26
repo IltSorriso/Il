@@ -21,6 +21,8 @@ def nomeMotivo(m: J.Motivo) -> String:
       "conteudo-ausente"
     case J.ConteudoForjado{}:
       "conteudo-forjado"
+    case J.TamanhoDivergente{}:
+      "tamanho-divergente"
     case J.ReuniaoQuebrada{}:
       "reuniao-quebrada"
     case J.PrazoInvalido{}:
@@ -112,6 +114,9 @@ def ITENS() -> List<&2, Dep.Item>:
     Dep.I{CATALOGO(), "licenca", ""},
     Dep.I{OUTRA_COISA(), "musica", ""} ]
 
+def MIDIA(tam: String, esp: String) -> String:
+  "tipo: " ++ esp ++ "\nconteudo: " ++ END_CORPO() ++ "\nmime: video/mp4\ntamanho: " ++ tam ++ "\nlicenca: reservado\n"
+
 def COM_LIC(v: String) -> String:
   "tipo: anotacao\nconteudo: " ++ END_CORPO() ++ "\nlicenca: " ++ v ++ "\n"
 
@@ -136,6 +141,10 @@ def main() -> IO(Unit):
 
     # R9: `licenca` é a base — não se licencia a licença.
     confere("bolha de espécie licenca", mostraV(J.conferirForma(CATALOGO_CC())), "ok")
+
+    IO.print("— mídia: tamanho (R15) —")
+    confere("tamanho certo",  mostraV(J.conferir(MIDIA("3", "midia"), ITENS())), "ok")
+    confere("tamanho errado", mostraV(J.conferir(MIDIA("4", "midia"), ITENS())), "tamanho-divergente")
 
     IO.print("— licença: resolução (decisão B) —")
     confere("reservado",           mostraV(J.conferir(COM_LIC("reservado"), ITENS())), "ok")

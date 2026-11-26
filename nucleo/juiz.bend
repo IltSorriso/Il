@@ -23,6 +23,7 @@ type Motivo is Data:
   EspecieDesconhecida{}
   ConteudoAusente{}
   ConteudoForjado{}
+  TamanhoDivergente{}
   ReuniaoQuebrada{}
   PrazoInvalido{}
   LicencaAusente{}
@@ -448,11 +449,74 @@ def passoPrazo(cp: Portao, decl: Bool, tipo: String,
     case False{}:
       aposPrazo(cp, Passou{}, tipo, ls, itens)
 
+# R15: uma `midia` declara `tamanho`, e o corpo tem de ter exatamente esse
+# tamanho. É o único portão que compara um CAMPO com o corpo — os outros
+# comparam endereço.
+
+def comparaTam(b: Bool) -> Portao:
+  match b:
+    case True{}:
+      Passou{}
+    case False{}:
+      Falhou{TamanhoDivergente{}}
+
+def passaCorpo(m: Maybe<String>, +ts: String) -> Portao:
+  match m:
+    case None{}:
+      NaoAvaliado{}
+    case Some{corpo}:
+      comparaTam(String.eq(Nat.show(String.length(corpo)), ts))
+
+def comparaTamanho(addr: String, +ts: String, +itens: List<&2, D.Item>) -> Portao:
+  passaCorpo(D.corpoDe(addr, itens), ts)
+
+def passoCont(cont: Maybe<List<&2, Char>>, +ts: String,
+              +itens: List<&2, D.Item>) -> Portao:
+  match cont:
+    case None{}:
+      NaoAvaliado{}
+    case Some{+cs}:
+      comparaTamanho(String.from_list(cs), ts, itens)
+
+def confereTamanho(tam: Maybe<List<&2, Char>>,
+                   cont: Maybe<List<&2, Char>>,
+                   +itens: List<&2, D.Item>) -> Portao:
+  match tam:
+    case None{}:
+      Falhou{TamanhoDivergente{}}
+    case Some{+ts}:
+      passoCont(cont, String.from_list(ts), itens)
+
+def tamanhoOk(cp: Portao, +ls: List<&2, List<&2, Char>>,
+              +itens: List<&2, D.Item>) -> Portao:
+  confereTamanho(T.campo("tamanho", ls), T.campo("conteudo", ls), itens)
+
+def passoMidia(b: Bool, +cp: Portao, +ls: List<&2, List<&2, Char>>,
+               +itens: List<&2, D.Item>) -> Portao:
+  match b:
+    case False{}:
+      cp
+    case True{}:
+      tamanhoOk(cp, ls, itens)
+
+def ehMidia(b: Bool, +cp: Portao, +ls: List<&2, List<&2, Char>>,
+            +itens: List<&2, D.Item>) -> Portao:
+  match b:
+    case False{}:
+      cp
+    case True{}:
+      passoMidia(ehPassou(cp), cp, ls, itens)
+
+def avaliaMidia(tipo: String, cp: Portao, +ls: List<&2, List<&2, Char>>,
+                +itens: List<&2, D.Item>) -> Portao:
+  ehMidia(String.eq(tipo, "midia"), cp, ls, itens)
+
 def depoisOrdem(b: Bool, +tipo: String, +ls: List<&2, List<&2, Char>>,
                 +itens: List<&2, D.Item>) -> Portoes:
   match b:
     case True{}:
-      passoPrazo(avaliaConteudo(tipo, ls, itens), String.eq(tipo, "declaracao"), tipo, ls, itens)
+      passoPrazo(avaliaMidia(tipo, avaliaConteudo(tipo, ls, itens), ls, itens),
+                 String.eq(tipo, "declaracao"), tipo, ls, itens)
     case False{}:
       soForma()
 
