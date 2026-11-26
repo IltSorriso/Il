@@ -226,3 +226,23 @@ que é uma afirmação sobre **uma** função, não sobre uma cadeia inteira.
 Provar o parser — que `linhas` divide sem perder caractere, que `campo` acha o
 que existe, que `serial` reconstrói o texto quando a ordem confere. É o corpo do
 trabalho, e continua sendo, escolha qualquer que for.
+
+
+---
+
+## 10. Decisões tomadas
+
+**2026-11-26 — o humano aprovou:**
+
+- **Decisão 2 → B (resolução).** A LEI 2 exigirá que a licença **resolva**: ou
+  `reservado`, ou endereço presente no depósito cujo objeto é de espécie
+  `licenca`. Consequência: o juiz passa a receber o depósito.
+- **Decisão 3 → D (tri-estado com curto-circuito).** O juiz para no primeiro
+  portão que falha e marca o resto como `NaoAvaliado`. Custo igual ao de antes;
+  a lei ganha `p.forma` visível no valor.
+
+**Feito:** o redesenho de D está implementado em `nucleo/juiz.bend`
+(`Portao`/`Portoes`), com `passou`, `motivo` e `conferirForma` derivado do
+registro. Os 11 testes seguem verdes — o comportamento não mudou.
+
+**A seguir:** o portão de licença (B), que exige o depósito na assinatura.

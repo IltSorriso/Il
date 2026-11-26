@@ -187,64 +187,186 @@ def faixaOk(+s: String) -> Bool:
     Bool.and(Nat.is_le(1n, mes), Nat.is_le(mes, 12n)),
     Bool.and(Nat.is_le(1n, dia), Nat.is_le(dia, 31n)))
 
-# --- o veredito da FORMA ---------------------------------------------------
+# --- PORTÕES: tri-estado com curto-circuito (decisão D) --------------------
 #
-# Cadeia de continuações escrita de BAIXO PARA CIMA: em Bend um def só chama o
-# que está acima, então a folha vem primeiro e a entrada por último.
+# Cada portão é `Passou`, `Falhou` ou `NaoAvaliado`. O juiz para no primeiro que
+# falha, e os seguintes ficam `NaoAvaliado` — é o curto-circuito de sempre, mas
+# agora o resultado CARREGA o que foi avaliado. É isso que torna a lei
+# `ok ⇒ canônico` enunciável: `p.forma` está no valor, não escondido na cadeia.
+#
+# `passou` significa "nada falhou no que foi avaliado" — não "tudo foi
+# verificado". A diferença é honesta e está no tipo.
 
-def depoisPrazo(b: Bool) -> Veredito:
+type Portao is Data:
+  Passou{}
+  Falhou{}
+  NaoAvaliado{}
+
+type Portoes is Data:
+  P{especie: Portao, forma: Portao, conteudo: Portao,
+    reuniao: Portao, prazo: Portao, licenca: Portao}
+
+def ehFalhou(p: Portao) -> Bool:
+  match p:
+    case Falhou{}:
+      True{}
+    case _:
+      False{}
+
+# --- saídas da cadeia ------------------------------------------------------
+
+def semTipo() -> Portoes:
+  P{NaoAvaliado{}, Falhou{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}}
+
+def falhouForma(esp: Portao) -> Portoes:
+  P{esp, Falhou{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}}
+
+def falhouEspecie() -> Portoes:
+  P{Falhou{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}}
+
+def comPrazo(esp: Portao, pr: Portao) -> Portoes:
+  P{esp, Passou{}, NaoAvaliado{}, NaoAvaliado{}, pr, NaoAvaliado{}}
+
+# --- a cadeia (de baixo para cima: def só chama o que está acima) ----------
+
+def fimPrazo(b: Bool, esp: Portao) -> Portoes:
   match b:
     case True{}:
-      Ok{}
+      comPrazo(esp, Passou{})
     case False{}:
-      Erro{PrazoInvalido{}}
+      comPrazo(esp, Falhou{})
 
-def campoObrigatorio(v: Maybe<List<&2, Char>>) -> Veredito:
+def campoPrazo(v: Maybe<List<&2, Char>>, esp: Portao) -> Portoes:
   match v:
     case None{}:
-      Erro{PrazoInvalido{}}
+      comPrazo(esp, Falhou{})
     case Some{+cs}:
-      depoisPrazo(Bool.and(prazoOk(String.from_list(cs)), faixaOk(String.from_list(cs))))
+      fimPrazo(Bool.and(prazoOk(String.from_list(cs)), faixaOk(String.from_list(cs))), esp)
 
-def passoPrazo2(b: Bool, +ls: List<&2, List<&2, Char>>) -> Veredito:
+def passoPrazo(decl: Bool, +ls: List<&2, List<&2, Char>>, esp: Portao) -> Portoes:
+  match decl:
+    case True{}:
+      campoPrazo(T.campo("prazo", ls), esp)
+    case False{}:
+      comPrazo(esp, Passou{})
+
+def depoisOrdem(b: Bool, tipo: String, +ls: List<&2, List<&2, Char>>, esp: Portao) -> Portoes:
   match b:
     case True{}:
-      campoObrigatorio(T.campo("prazo", ls))
+      passoPrazo(String.eq(tipo, "declaracao"), ls, esp)
     case False{}:
-      Ok{}
-
-def passoPrazo(b: Bool, +ls: List<&2, List<&2, Char>>) -> Veredito:
-  passoPrazo2(b, ls)
-
-def depoisOrdem(b: Bool, tipo: String, +ls: List<&2, List<&2, Char>>) -> Veredito:
-  match b:
-    case True{}:
-      passoPrazo(String.eq(tipo, "declaracao"), ls)
-    case False{}:
-      Erro{Forma{}}
+      falhouForma(esp)
 
 def comEsperados(vs: Maybe<List<&2, String>>, tipo: String,
-                 +ls: List<&2, List<&2, Char>>, +texto: String) -> Veredito:
+                 +ls: List<&2, List<&2, Char>>, +texto: String,
+                 esp: Portao) -> Portoes:
   match vs:
     case None{}:
-      Erro{EspecieDesconhecida{}}
+      falhouEspecie()
     case Some{ks}:
-      depoisOrdem(confereOrdem(ls, ks, texto), tipo, ls)
+      depoisOrdem(confereOrdem(ls, ks, texto), tipo, ls, esp)
 
-def depoisTipo(v: Maybe<List<&2, Char>>, +ls: List<&2, List<&2, Char>>, +texto: String) -> Veredito:
+def depoisTipo(v: Maybe<List<&2, Char>>, +ls: List<&2, List<&2, Char>>,
+               +texto: String) -> Portoes:
   match v:
     case None{}:
-      Erro{Forma{}}
+      semTipo()
     case Some{+cs}:
-      comEsperados(esperados(String.from_list(cs)), String.from_list(cs), ls, texto)
+      comEsperados(esperados(String.from_list(cs)), String.from_list(cs), ls, texto, Passou{})
 
-# Entrada: o texto tem de terminar em exatamente um `\n` (R4.5).
-def passoFinal(b: Bool, +texto: String) -> Veredito:
+def passoFinal(b: Bool, +texto: String) -> Portoes:
   match b:
     case True{}:
       depoisTipo(T.campo("tipo", T.linhas(texto)), T.linhas(texto), texto)
     case False{}:
+      semTipo()
+
+# O juiz: texto -> registro de portões.
+def portoes(+texto: String) -> Portoes:
+  passoFinal(String.ends_with(texto, "\n"), texto)
+
+# --- leitura do registro ---------------------------------------------------
+
+def passou(p: Portoes) -> Bool:
+  match p:
+    case P{especie, forma, conteudo, reuniao, prazo, licenca}:
+      Bool.not(
+        Bool.or(ehFalhou(especie),
+          Bool.or(ehFalhou(forma),
+            Bool.or(ehFalhou(conteudo),
+              Bool.or(ehFalhou(reuniao),
+                Bool.or(ehFalhou(prazo), ehFalhou(licenca)))))))
+
+# O motivo é o PRIMEIRO que falha, na ordem da R22: forma, espécie, conteúdo,
+# reunião, prazo, licença. Com curto-circuito só um pode estar `Falhou`, mas a
+# ordem fica explícita para quando o registro for preenchido inteiro.
+def mot6(l: Portao) -> Maybe<Motivo>:
+  match l:
+    case Falhou{}:
+      Some{LicencaAusente{}}
+    case _:
+      None{}
+
+def mot5(pr: Portao, l: Portao) -> Maybe<Motivo>:
+  match pr:
+    case Falhou{}:
+      Some{PrazoInvalido{}}
+    case _:
+      mot6(l)
+
+def mot4(r: Portao, pr: Portao, l: Portao) -> Maybe<Motivo>:
+  match r:
+    case Falhou{}:
+      Some{ReuniaoQuebrada{}}
+    case _:
+      mot5(pr, l)
+
+def mot3(c: Portao, r: Portao, pr: Portao, l: Portao) -> Maybe<Motivo>:
+  match c:
+    case Falhou{}:
+      Some{ConteudoAusente{}}
+    case _:
+      mot4(r, pr, l)
+
+def mot2(esp: Portao, c: Portao, r: Portao, pr: Portao, l: Portao) -> Maybe<Motivo>:
+  match esp:
+    case Falhou{}:
+      Some{EspecieDesconhecida{}}
+    case _:
+      mot3(c, r, pr, l)
+
+def mot1(f: Portao, esp: Portao, c: Portao, r: Portao, pr: Portao,
+         l: Portao) -> Maybe<Motivo>:
+  match f:
+    case Falhou{}:
+      Some{Forma{}}
+    case _:
+      mot2(esp, c, r, pr, l)
+
+def motivo(p: Portoes) -> Maybe<Motivo>:
+  match p:
+    case P{especie, forma, conteudo, reuniao, prazo, licenca}:
+      mot1(forma, especie, conteudo, reuniao, prazo, licenca)
+
+# --- veredito derivado -----------------------------------------------------
+
+def comMotivo(m: Maybe<Motivo>) -> Veredito:
+  match m:
+    case Some{x}:
+      Erro{x}
+    case None{}:
       Erro{Forma{}}
 
+def decidir(ok: Bool, m: Maybe<Motivo>) -> Veredito:
+  match ok:
+    case True{}:
+      Ok{}
+    case False{}:
+      comMotivo(m)
+
+def vereditoDe(+p: Portoes) -> Veredito:
+  decidir(passou(p), motivo(p))
+
+# API pública: mantém o nome e o comportamento anteriores.
 def conferirForma(+texto: String) -> Veredito:
-  passoFinal(String.ends_with(texto, "\n"), texto)
+  vereditoDe(portoes(texto))

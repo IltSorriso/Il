@@ -112,7 +112,10 @@ combustível, `+` no pattern — estão em
       de até 16 blocos, flags START/END/ROOT; **8/8 vetores** batem (0, 1, 63,
       64, 100, 1023, 1024 bytes e "abc")
 - [ ] BLAKE3 em árvore (mensagem > 1024 B) e codificação hexadecimal
-- [ ] Núcleo completo (portões de conteúdo, licença e reunião)
+- [x] **Juiz com registro de portões** (`Portao` tri-estado, curto-circuito) —
+      decisão D aprovada; 11/11 testes preservados
+- [ ] Portão de licença com resolução no depósito (decisão B aprovada)
+- [ ] Núcleo completo (portões de conteúdo e reunião)
 - [ ] BLAKE3 em Bend (árvore + prova de pedaço)
 - [ ] Paridade diferencial e mutação
 - [ ] Interface e janela de contexto
