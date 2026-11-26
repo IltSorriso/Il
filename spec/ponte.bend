@@ -17,7 +17,7 @@ def paraSpec(itens: List<&2, D.Item>) -> List<&2, S.Item>:
       Nil{}
     case Con{it, t}:
       match it:
-        case D.I{end, tipo}:
+        case D.I{end, tipo, corpo}:
           S.I{end, tipo} <> paraSpec(t)
 
 def eqBool(a: Bool, b: Bool) -> Bool:

@@ -112,8 +112,10 @@ combustível, `+` no pattern — estão em
 - [x] **BLAKE3 em Bend, chunk** (`nucleo/blake3.bend`) — compressão, encadeamento
       de até 16 blocos, flags START/END/ROOT; **8/8 vetores** batem (0, 1, 63,
       64, 100, 1023, 1024 bytes e "abc")
-- [x] **Hexadecimal e endereço** (`enderecoDe`) — **5/5 endereços reais do
-      corpus** reproduzidos pelo BLAKE3 em Bend
+- [x] **Hexadecimal e endereço** (`enderecoDe`) — **21/21 endereços do corpus**
+      recalculados pelo BLAKE3 em Bend (`tests/corpus.bend`)
+- [x] **Portão de conteúdo** — recalcula o endereço do corpo e recusa o que não
+      bate (`ConteudoForjado`) ou não existe (`ConteudoAusente`)
 - [ ] BLAKE3 em árvore (mensagem > 1024 B)
 - [x] **Juiz com registro de portões** (`Portao` tri-estado, curto-circuito) —
       decisão D aprovada; 11/11 testes preservados

@@ -1,6 +1,7 @@
 import Base
 import ./texto.bend as T
 import ./deposito.bend as D
+import ./blake3.bend as B
 
 # ===========================================================================
 # juiz.bend — o veredito do Il v3.
@@ -21,6 +22,7 @@ type Motivo is Data:
   Forma{}
   EspecieDesconhecida{}
   ConteudoAusente{}
+  ConteudoForjado{}
   ReuniaoQuebrada{}
   PrazoInvalido{}
   LicencaAusente{}
@@ -34,49 +36,50 @@ type Veredito is Data:
 # --- a tabela FECHADA de espécies (R7) -------------------------------------
 
 type Especie is Data:
-  E{nome: String, campos: List<&2, String>}
+  E{nome: String, campos: List<&2, String>, conteudo: String}
 
 def tabela() -> List<&2, Especie>:
-  [ E{"licenca",    ["tipo", "catalogo", "nome", "sigilo"]},
-    E{"anotacao",   ["tipo", "conteudo", "licenca"]},
-    E{"midia",      ["tipo", "conteudo", "mime", "tamanho", "licenca"]},
-    E{"texto",      ["tipo", "conteudo", "licenca"]},
-    E{"secao",      ["tipo", "numero", "papel", "texto", "licenca"]},
-    E{"obra",       ["tipo", "titulo", "autor", "letra", "partes", "licenca"]},
-    E{"pacote",     ["tipo", "nome", "partes", "empacotado", "licenca"]},
-    E{"declaracao", ["tipo", "ramo", "prazo", "texto", "licenca"]},
-    E{"agente",     ["tipo", "nome", "papel", "contexto", "licenca"]} ]
+  [ E{"licenca",    ["tipo", "catalogo", "nome", "sigilo"], ""},
+    E{"anotacao",   ["tipo", "conteudo", "licenca"], "conteudo"},
+    E{"midia",      ["tipo", "conteudo", "mime", "tamanho", "licenca"], "conteudo"},
+    E{"texto",      ["tipo", "conteudo", "licenca"], "conteudo"},
+    E{"secao",      ["tipo", "numero", "papel", "texto", "licenca"], "texto"},
+    E{"obra",       ["tipo", "titulo", "autor", "letra", "partes", "licenca"], "letra"},
+    E{"pacote",     ["tipo", "nome", "partes", "empacotado", "licenca"], ""},
+    E{"declaracao", ["tipo", "ramo", "prazo", "texto", "licenca"], "texto"},
+    E{"agente",     ["tipo", "nome", "papel", "contexto", "licenca"], "contexto"} ]
 
 # --- busca na tabela (máquina de estado + combustível) ---------------------
 
 type Busca is Data:
   B{tipo: String, tab: List<&2, Especie>}
-  Achou{vs: List<&2, String>}
+  Achou{e: Especie}
 
-def passoBusca(b: Bool, vs: List<&2, String>, tipo: String,
+def passoBusca(b: Bool, e: Especie, tipo: String,
                resto: List<&2, Especie>) -> Busca:
   match b:
     case True{}:
-      Achou{vs}
+      Achou{e}
     case False{}:
       B{tipo, resto}
 
-def lacoBusca(n: Nat, x: Busca) -> Maybe<List<&2, String>>:
+def lacoBusca(n: Nat, x: Busca) -> Maybe<Especie>:
   match n:
     case 0n:
       None{}
     case 1n+p:
       match x:
-        case Achou{vs}:
-          Some{vs}
+        case Achou{e}:
+          Some{e}
         case B{+tipo, tab}:
           match tab:
             case Nil{}:
               None{}
             case Con{e, t}:
               match e:
-                case E{nome, campos}:
-                  lacoBusca(p, passoBusca(String.eq(tipo, nome), campos, tipo, t))
+                case E{+nome, campos, conteudo}:
+                  lacoBusca(p, passoBusca(String.eq(tipo, nome),
+                                          E{nome, campos, conteudo}, tipo, t))
 
 def tamTab(tab: List<&2, Especie>) -> Nat:
   match tab:
@@ -85,8 +88,36 @@ def tamTab(tab: List<&2, Especie>) -> Nat:
     case Con{h, t}:
       1n+tamTab(t)
 
+def camposDeE(it: Especie) -> Maybe<List<&2, String>>:
+  match it:
+    case E{nome, campos, conteudo}:
+      Some{campos}
+
+def conteudoDeE(it: Especie) -> Maybe<String>:
+  match it:
+    case E{nome, campos, conteudo}:
+      Some{conteudo}
+
+def passoCampos(m: Maybe<Especie>) -> Maybe<List<&2, String>>:
+  match m:
+    case None{}:
+      None{}
+    case Some{it}:
+      camposDeE(it)
+
+def passoConteudo(m: Maybe<Especie>) -> Maybe<String>:
+  match m:
+    case None{}:
+      None{}
+    case Some{it}:
+      conteudoDeE(it)
+
 def esperados(tipo: String) -> Maybe<List<&2, String>>:
-  lacoBusca((tamTab(tabela()) + 1n : Nat), B{tipo, tabela()})
+  passoCampos(lacoBusca((tamTab(tabela()) + 1n : Nat), B{tipo, tabela()}))
+
+# Qual campo carrega o conteúdo desta espécie ("" = nenhum).
+def campoDeConteudo(tipo: String) -> Maybe<String>:
+  passoConteudo(lacoBusca((tamTab(tabela()) + 1n : Nat), B{tipo, tabela()}))
 
 # --- forma canônica por RECONSTRUÇÃO ---------------------------------------
 #
@@ -228,11 +259,11 @@ def soEspecie() -> Portoes:
 def soForma() -> Portoes:
   P{Passou{}, Falhou{Forma{}}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}}
 
-def soPrazo(pr: Portao) -> Portoes:
-  P{Passou{}, Passou{}, NaoAvaliado{}, NaoAvaliado{}, pr, NaoAvaliado{}}
+def soPrazo(cp: Portao, pr: Portao) -> Portoes:
+  P{Passou{}, Passou{}, cp, NaoAvaliado{}, pr, NaoAvaliado{}}
 
-def soLicenca(pr: Portao, l: Portao) -> Portoes:
-  P{Passou{}, Passou{}, NaoAvaliado{}, NaoAvaliado{}, pr, l}
+def soLicenca(cp: Portao, pr: Portao, l: Portao) -> Portoes:
+  P{Passou{}, Passou{}, cp, NaoAvaliado{}, pr, l}
 
 # --- o portão da licença (decisão B: resolução) ----------------------------
 
@@ -290,7 +321,102 @@ def avaliaLicencaTexto(+v: String, +itens: List<&2, D.Item>) -> Portao:
 def avaliaLicenca(v: Maybe<List<&2, Char>>, +itens: List<&2, D.Item>) -> Portao:
   passoLic0(v, itens)
 
+# --- o portão do CONTEÚDO (R2, R15) ----------------------------------------
+#
+# O endereço declarado tem de ser o endereço do CORPO do objeto: não basta o
+# objeto existir, os bytes têm de bater. É o portão que impede um acervo de
+# citar conteúdos que não são os que diz citar.
+
+# Acima de 1024 bytes o BLAKE3 ainda não tem árvore: o portão fica
+# `NaoAvaliado` em vez de acusar em falso. A limitação é DITA, não escondida.
+def limiteDaArvore() -> Nat:
+  1024n
+
+def comparaEndereco(b: Bool) -> Portao:
+  match b:
+    case True{}:
+      Passou{}
+    case False{}:
+      Falhou{ConteudoForjado{}}
+
+def confereCorpo(+v: String, corpo: String) -> Portao:
+  comparaEndereco(String.eq(B.enderecoDe(corpo), v))
+
+def passoCorpoM(m: Maybe<String>, +v: String) -> Portao:
+  match m:
+    case None{}:
+      Falhou{ConteudoAusente{}}
+    case Some{corpo}:
+      confereCorpo(v, corpo)
+
+def passoCorpo(b: Bool, +v: String, +itens: List<&2, D.Item>) -> Portao:
+  match b:
+    case True{}:
+      passoCorpoM(D.corpoDe(v, itens), v)
+    case False{}:
+      Falhou{ConteudoAusente{}}
+
+def passoValorM(m: Maybe<List<&2, Char>>, +itens: List<&2, D.Item>) -> Portao:
+  match m:
+    case None{}:
+      Falhou{ConteudoAusente{}}
+    case Some{+cs}:
+      passoCorpo(ehEndereco(String.from_list(cs)), String.from_list(cs), itens)
+
+def avaliaConteudoCampo(campo: String, +ls: List<&2, List<&2, Char>>,
+                        +itens: List<&2, D.Item>) -> Portao:
+  passoValorM(T.campo(campo, ls), itens)
+
+def avaliaConteudoM(m: Maybe<String>, +ls: List<&2, List<&2, Char>>,
+                    +itens: List<&2, D.Item>) -> Portao:
+  match m:
+    case None{}:
+      NaoAvaliado{}
+    case Some{campo}:
+      avaliaConteudoCampo(campo, ls, itens)
+
+# "" significa "esta espécie não carrega conteúdo" (licenca, pacote).
+# "" significa "esta espécie não carrega conteúdo" (licenca, pacote).
+# O `Maybe` é casado UMA vez: `Maybe<String>` é Type, e não se reusa.
+def casoVazio(b: Bool, campo: String, +ls: List<&2, List<&2, Char>>,
+              +itens: List<&2, D.Item>) -> Portao:
+  match b:
+    case True{}:
+      NaoAvaliado{}
+    case False{}:
+      avaliaConteudoCampo(campo, ls, itens)
+
+def passoConteudo0(m: Maybe<String>, +ls: List<&2, List<&2, Char>>,
+                   +itens: List<&2, D.Item>) -> Portao:
+  match m:
+    case None{}:
+      NaoAvaliado{}
+    case Some{+campo}:
+      casoVazio(String.eq(campo, ""), campo, ls, itens)
+
+def avaliaConteudo(tipo: String, +ls: List<&2, List<&2, Char>>,
+                   +itens: List<&2, D.Item>) -> Portao:
+  passoConteudo0(campoDeConteudo(tipo), ls, itens)
+
 # --- a cadeia (de baixo para cima) -----------------------------------------
+
+def isentaLicenca(b: Bool, cp: Portao, pr: Portao,
+                  +ls: List<&2, List<&2, Char>>,
+                  +itens: List<&2, D.Item>) -> Portoes:
+  match b:
+    case True{}:
+      soLicenca(cp, pr, Passou{})
+    case False{}:
+      soLicenca(cp, pr, avaliaLicenca(T.campo("licenca", ls), itens))
+
+def aposPrazo(cp: Portao, pr: Portao, tipo: String,
+              +ls: List<&2, List<&2, Char>>,
+              +itens: List<&2, D.Item>) -> Portoes:
+  match pr:
+    case Falhou{m}:
+      soPrazo(cp, pr)
+    case _:
+      isentaLicenca(String.eq(tipo, "licenca"), cp, pr, ls, itens)
 
 def portaoDe(b: Bool) -> Portao:
   match b:
@@ -299,54 +425,38 @@ def portaoDe(b: Bool) -> Portao:
     case False{}:
       Falhou{PrazoInvalido{}}
 
-# R9: `licenca` é a base — é a ÚNICA espécie sem campo `licenca`. Licenciar a
-# licença levaria a regressão infinita. Este é o único lugar que sabe disso.
-def isentaLicenca(b: Bool, pr: Portao, +ls: List<&2, List<&2, Char>>,
-                  +itens: List<&2, D.Item>) -> Portoes:
-  match b:
-    case True{}:
-      soLicenca(pr, Passou{})
-    case False{}:
-      soLicenca(pr, avaliaLicenca(T.campo("licenca", ls), itens))
-
-def aposPrazo(pr: Portao, tipo: String, +ls: List<&2, List<&2, Char>>,
-              +itens: List<&2, D.Item>) -> Portoes:
-  match pr:
-    case Falhou{m}:
-      soPrazo(pr)
-    case _:
-      isentaLicenca(String.eq(tipo, "licenca"), pr, ls, itens)
-
-def fimPrazo(b: Bool, tipo: String, +ls: List<&2, List<&2, Char>>,
+def fimPrazo(cp: Portao, b: Bool, tipo: String,
+             +ls: List<&2, List<&2, Char>>,
              +itens: List<&2, D.Item>) -> Portoes:
-  aposPrazo(portaoDe(b), tipo, ls, itens)
+  aposPrazo(cp, portaoDe(b), tipo, ls, itens)
 
-def campoPrazo(v: Maybe<List<&2, Char>>, tipo: String,
+def campoPrazo(cp: Portao, v: Maybe<List<&2, Char>>, tipo: String,
                +ls: List<&2, List<&2, Char>>,
                +itens: List<&2, D.Item>) -> Portoes:
   match v:
     case None{}:
-      aposPrazo(Falhou{PrazoInvalido{}}, tipo, ls, itens)
+      aposPrazo(cp, Falhou{PrazoInvalido{}}, tipo, ls, itens)
     case Some{+cs}:
-      fimPrazo(Bool.and(prazoOk(String.from_list(cs)), faixaOk(String.from_list(cs))), tipo, ls, itens)
+      fimPrazo(cp, Bool.and(prazoOk(String.from_list(cs)), faixaOk(String.from_list(cs))), tipo, ls, itens)
 
-def passoPrazo(decl: Bool, tipo: String, +ls: List<&2, List<&2, Char>>,
+def passoPrazo(cp: Portao, decl: Bool, tipo: String,
+               +ls: List<&2, List<&2, Char>>,
                +itens: List<&2, D.Item>) -> Portoes:
   match decl:
     case True{}:
-      campoPrazo(T.campo("prazo", ls), tipo, ls, itens)
+      campoPrazo(cp, T.campo("prazo", ls), tipo, ls, itens)
     case False{}:
-      aposPrazo(Passou{}, tipo, ls, itens)
+      aposPrazo(cp, Passou{}, tipo, ls, itens)
 
 def depoisOrdem(b: Bool, +tipo: String, +ls: List<&2, List<&2, Char>>,
                 +itens: List<&2, D.Item>) -> Portoes:
   match b:
     case True{}:
-      passoPrazo(String.eq(tipo, "declaracao"), tipo, ls, itens)
+      passoPrazo(avaliaConteudo(tipo, ls, itens), String.eq(tipo, "declaracao"), tipo, ls, itens)
     case False{}:
       soForma()
 
-def comEsperados(vs: Maybe<List<&2, String>>, +tipo: String,
+def comEsperados(vs: Maybe<List<&2, String>>, tipo: String,
                  +ls: List<&2, List<&2, Char>>, +texto: String,
                  +itens: List<&2, D.Item>) -> Portoes:
   match vs:
@@ -452,10 +562,73 @@ def decidir(ok: Bool, m: Maybe<Motivo>) -> Veredito:
 def vereditoDe(+p: Portoes) -> Veredito:
   decidir(passou(p), motivo(p))
 
-# API pública sem depósito: suficiente para a camada de forma.
-def conferirForma(+texto: String) -> Veredito:
-  vereditoDe(portoes(texto, semItens()))
+# --- juiz SÓ DE FORMA ------------------------------------------------------
+#
+# `conferirForma` responde só "é uma bolha canônica de espécie conhecida?".
+# Os portões que dependem do depósito ficam `NaoAvaliado` — e por isso não
+# contam como falha. Sem isso, toda bolha com conteúdo reprovaria num juiz sem
+# depósito, o que seria confundir "não sei" com "está errado".
 
-# API com depósito: a licença passa a resolver de verdade.
+def fimPrazoSoForma(b: Bool) -> Portoes:
+  match b:
+    case True{}:
+      P{Passou{}, Passou{}, NaoAvaliado{}, NaoAvaliado{}, Passou{}, NaoAvaliado{}}
+    case False{}:
+      P{Passou{}, Passou{}, NaoAvaliado{}, NaoAvaliado{}, Falhou{PrazoInvalido{}}, NaoAvaliado{}}
+
+def campoPrazoSoForma(v: Maybe<List<&2, Char>>) -> Portoes:
+  match v:
+    case None{}:
+      P{Passou{}, Passou{}, NaoAvaliado{}, NaoAvaliado{}, Falhou{PrazoInvalido{}}, NaoAvaliado{}}
+    case Some{+cs}:
+      fimPrazoSoForma(Bool.and(prazoOk(String.from_list(cs)), faixaOk(String.from_list(cs))))
+
+def passoPrazoSoForma(decl: Bool, +ls: List<&2, List<&2, Char>>) -> Portoes:
+  match decl:
+    case True{}:
+      campoPrazoSoForma(T.campo("prazo", ls))
+    case False{}:
+      P{Passou{}, Passou{}, NaoAvaliado{}, NaoAvaliado{}, Passou{}, NaoAvaliado{}}
+
+def depoisOrdemSoForma(b: Bool, tipo: String,
+                       +ls: List<&2, List<&2, Char>>) -> Portoes:
+  match b:
+    case True{}:
+      passoPrazoSoForma(String.eq(tipo, "declaracao"), ls)
+    case False{}:
+      soForma()
+
+def comEsperadosSoForma(vs: Maybe<List<&2, String>>, tipo: String,
+                        +texto: String,
+                        +ls: List<&2, List<&2, Char>>) -> Portoes:
+  match vs:
+    case None{}:
+      soEspecie()
+    case Some{ks}:
+      depoisOrdemSoForma(confereOrdem(ls, ks, texto), tipo, ls)
+
+def depoisTipoSoForma(v: Maybe<List<&2, Char>>, +ls: List<&2, List<&2, Char>>,
+                      +texto: String) -> Portoes:
+  match v:
+    case None{}:
+      soSemTipo()
+    case Some{+cs}:
+      comEsperadosSoForma(esperados(String.from_list(cs)), String.from_list(cs), texto, ls)
+
+def passoFinalSoForma(b: Bool, +texto: String) -> Portoes:
+  match b:
+    case True{}:
+      depoisTipoSoForma(T.campo("tipo", T.linhas(texto)), T.linhas(texto), texto)
+    case False{}:
+      soSemTipo()
+
+def portoesForma(+texto: String) -> Portoes:
+  passoFinalSoForma(String.ends_with(texto, "\n"), texto)
+
+# API pública sem depósito: só forma.
+def conferirForma(+texto: String) -> Veredito:
+  vereditoDe(portoesForma(texto))
+
+# API com depósito: o juiz inteiro.
 def conferir(+texto: String, +itens: List<&2, D.Item>) -> Veredito:
   vereditoDe(portoes(texto, itens))

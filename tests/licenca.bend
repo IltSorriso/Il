@@ -42,16 +42,16 @@ def VAZIO() -> List<&2, D.Item>:
   Nil{}
 
 def SO_CAT() -> List<&2, D.Item>:
-  [ D.I{CAT(), "licenca"} ]
+  [ D.I{CAT(), "licenca", ""} ]
 
 def SO_MUS() -> List<&2, D.Item>:
-  [ D.I{MUS(), "musica"} ]
+  [ D.I{MUS(), "musica", ""} ]
 
 def AMBOS() -> List<&2, D.Item>:
-  [ D.I{CAT(), "licenca"}, D.I{MUS(), "musica"} ]
+  [ D.I{CAT(), "licenca", ""}, D.I{MUS(), "musica", ""} ]
 
 def DOIS_IGUAIS() -> List<&2, D.Item>:
-  [ D.I{CAT(), "licenca"}, D.I{CAT(), "licenca"} ]
+  [ D.I{CAT(), "licenca", ""}, D.I{CAT(), "licenca", ""} ]
 
 def main() -> IO(Unit):
   do IO<Unit>:

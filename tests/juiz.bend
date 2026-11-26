@@ -1,6 +1,7 @@
 import Base
 import ../nucleo/juiz.bend as J
 import ../nucleo/deposito.bend as Dep
+import ../nucleo/blake3.bend as B
 
 # ===========================================================================
 # testes do juiz (camada de forma) — escritos e rodados em Bend.
@@ -18,6 +19,8 @@ def nomeMotivo(m: J.Motivo) -> String:
       "especie-desconhecida"
     case J.ConteudoAusente{}:
       "conteudo-ausente"
+    case J.ConteudoForjado{}:
+      "conteudo-forjado"
     case J.ReuniaoQuebrada{}:
       "reuniao-quebrada"
     case J.PrazoInvalido{}:
@@ -96,11 +99,21 @@ def OUTRA_COISA() -> String:
 def FANTASMA() -> String:
   "blake3:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
 
+# O conteúdo da bolha precisa EXISTIR no depósito, com endereço que bata:
+# é o portão de conteúdo, que entrou depois destes testes.
+def CORPO() -> String:
+  "abc"
+
+def END_CORPO() -> String:
+  B.enderecoDe(CORPO())
+
 def ITENS() -> List<&2, Dep.Item>:
-  [ Dep.I{CATALOGO(), "licenca"}, Dep.I{OUTRA_COISA(), "musica"} ]
+  [ Dep.I{END_CORPO(), "texto", CORPO()},
+    Dep.I{CATALOGO(), "licenca", ""},
+    Dep.I{OUTRA_COISA(), "musica", ""} ]
 
 def COM_LIC(v: String) -> String:
-  "tipo: anotacao\nconteudo: blake3:abc\nlicenca: " ++ v ++ "\n"
+  "tipo: anotacao\nconteudo: " ++ END_CORPO() ++ "\nlicenca: " ++ v ++ "\n"
 
 def main() -> IO(Unit):
   do IO<Unit>:
