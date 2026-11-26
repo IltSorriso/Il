@@ -180,3 +180,49 @@ a única coisa que o distingue de uma suíte de testes bem-feita.
 
 Os passos 3 e 5 deixam o portão vermelho de propósito: é a lei existindo antes
 da prova, com o "a fazer" travando o commit.
+
+
+---
+
+## 9. Opções para as decisões 2 e 3 (comparação)
+
+### 9.1 Decisão 2 — o que a LEI 2 deve exigir
+
+| | **A. Presença** | **B. Resolução** | **C. Fundida na LEI 3** | **D. Adiar** |
+|---|---|---|---|---|
+| **Enunciado** | o campo `licenca` existe e não é vazio | `reservado`, ou endereço que **resolve** no depósito e cujo objeto é espécie `licenca` | uma só lei: `passou ⇒ spec` (forma ∧ licença ∧ reunião) | só LEI 3; licença fica como teste |
+| **Garante** | o portão não esqueceu de olhar | R10 e R11 de verdade | tudo, de uma vez | nada novo |
+| **Não garante** | que a licença resolva | que os bytes do objeto batem o endereço (é o portão de conteúdo) | diagnóstico fino quando falha | a tese do projeto |
+| **Exige** | nada além do texto | **depósito** na assinatura do juiz | tudo pronto | nada |
+| **Custo de prova** | baixo-médio | médio-alto | alto | zero |
+| **Mutante que mata** | portão devolve `True` sem campo | portão aceita endereço inexistente | qualquer um dos dois | — |
+
+**Recomendação: B.** A licença é a tese do Il ("licença estrutural"); provar só
+a presença deixa de fora justamente o que a torna estrutural. B obriga o juiz a
+receber o depósito — que o redesenho já vai exigir.
+
+### 9.2 Decisão 3 — como o juiz se deixa provar
+
+| | **A. Registro pleno** | **B. Aditivo** | **C. Não redesenhar** | **D. Registro tri-estado** |
+|---|---|---|---|---|
+| **Desenho** | avalia **todos** os portões, um registro de `Bool` | mantém `conferirForma` e cria `portoes` ao lado | mantém CPS como está | registra `Ok`/`Falhou`/`NãoAvaliado`, com curto-circuito |
+| **Reescreve** | ~150 linhas + 11 testes | nada (some depois) | nada | ~40 linhas (o terminal da cadeia) |
+| **A LEI 3 ganha** | `passou ⇒ p.forma`, trivial | igual a A | nada — a lei precisa inverter a cadeia | `passou ⇒ p.forma`, trivial |
+| **Decompõe o problema** | sim: separa "veredito respeita registro" de "registro é calculado certo" | sim, mas com duas verdades | **não** | **sim** |
+| **Risco** | regressão nos portões; custo por chamada maior | duas implementações divergindo (viola R6 do `agentes.md`) | projeto vira suíte de testes | baixo |
+| **Resolve a prova grande?** | não — o parser continua sendo o corpo do trabalho | não | não | não |
+
+**Recomendação: D.** O redesenho não torna a prova grande pequena; ele a
+**isola**. Hoje, "o veredito está certo" e "o parser está certo" estão
+emaranhados na cadeia; com registro, a primeira parte vira uma dobra de `Bool`
+(trivial) e sobra uma única afirmação a provar:
+
+    forma(texto) == Ok  ⇒  canonico(texto)
+
+que é uma afirmação sobre **uma** função, não sobre uma cadeia inteira.
+
+### 9.3 O que nenhuma opção resolve
+
+Provar o parser — que `linhas` divide sem perder caractere, que `campo` acha o
+que existe, que `serial` reconstrói o texto quando a ordem confere. É o corpo do
+trabalho, e continua sendo, escolha qualquer que for.
