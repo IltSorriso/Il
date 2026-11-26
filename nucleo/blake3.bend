@@ -127,11 +127,14 @@ def iv() -> List<&2, U32>:
   [ 1779033703, 3144134277, 1013904242, 2773480762,
     1359893119, 2600822924, 528734635,  1541459225 ]
 
-def estado(+cv: List<&2, U32>, +m: List<&2, U32>, tam: U32, flags: U32) -> List<&2, U32>:
+# `cont` é o contador do chunk (índice). Acima de 2^32 ele precisaria do
+# segundo word; como o acervo nunca chega lá, o alto fica 0 e a limitação é dita.
+def estado(+cv: List<&2, U32>, +m: List<&2, U32>, tam: U32, flags: U32,
+           cont: Nat) -> List<&2, U32>:
   [ nthK(0n, cv), nthK(1n, cv), nthK(2n, cv), nthK(3n, cv),
     nthK(4n, cv), nthK(5n, cv), nthK(6n, cv), nthK(7n, cv),
     nthK(0n, iv()), nthK(1n, iv()), nthK(2n, iv()), nthK(3n, iv()),
-    0, 0, tam, flags ]
+    U32.from_nat(cont), 0, tam, flags ]
 
 def saida(+s: List<&2, U32>) -> List<&2, U32>:
   [ U32.xor(nthK(0n, s), nthK(8n, s)),
@@ -183,37 +186,43 @@ def bloco(+j: Nat, +bs: List<&2, U32>) -> List<&2, U32>:
 
 # Comprime um bloco e devolve as 16 palavras do estado.
 def comprime(+cv: List<&2, U32>, +j: Nat, +bs: List<&2, U32>,
-             tam: U32, flags: U32) -> List<&2, U32>:
+             tam: U32, flags: U32, cont: Nat) -> List<&2, U32>:
   +m = bloco(j, bs)
-  rondas(7n, 0n, estado(cv, m, tam, flags), m)
+  rondas(7n, 0n, estado(cv, m, tam, flags, cont), m)
 
 def nBlocos(tam: Nat) -> Nat:
   Nat.max(1n, Nat.div(Nat.add(tam, 63n), 64n))
 
 # `n` = blocos restantes (encolhe: termina); `ini` = 1 no primeiro bloco.
 # `restante` = bytes ainda não consumidos; o último bloco usa esse tamanho.
+# `raiz` = 8 quando este chunk é a raiz (leva ROOT), 0 quando é folha da árvore.
+# `cont` = contador do chunk (o índice dele na mensagem).
 def chunkGo(n: Nat, +j: Nat, ini: Nat, +cv: List<&2, U32>, +bs: List<&2, U32>,
-            restante: Nat) -> List<&2, U32>:
+            restante: Nat, raiz: Nat, +cont: Nat) -> List<&2, U32>:
   match n:
     case 0n:
       cv
     case 1n+p:
       match p:
         case 0n:
-          # último bloco de uma mensagem de um chunk: é a raiz
-          saida(comprime(cv, j, bs, U32.from_nat(restante), U32.from_nat(Nat.add(ini, 10n))))
+          # Último bloco: CHUNK_END e, se este chunk é a raiz, também ROOT.
+          saida(comprime(cv, j, bs, U32.from_nat(restante),
+                         U32.from_nat(Nat.add(ini, Nat.add(2n, raiz))), cont))
         case 1n+q:
-          # O valor de encadeamento é a SAÍDA XOR do bloco (as 8 primeiras
-          # palavras de v[i]^v[i+8]), não v[0..7]. Foi o bug que fez 100 bytes
-          # divergirem enquanto 64 batia.
+          # O valor de encadeamento é a SAÍDA XOR do bloco (v[i]^v[i+8]).
           chunkGo(p, Nat.add(j, 1n), 0n,
-                  saida(comprime(cv, j, bs, 64, U32.from_nat(ini))),
-                  bs, Nat.sub(restante, 64n))
+                  saida(comprime(cv, j, bs, 64, U32.from_nat(ini), cont)),
+                  bs, Nat.sub(restante, 64n), raiz, cont)
 
 # BLAKE3 de mensagem de até 1024 bytes (um chunk, que é a raiz).
 def hashChunk(+bs: List<&2, U32>) -> List<&2, U32>:
   +tam = List.length(&2, U32, bs)
-  chunkGo(nBlocos(tam), 0n, 1n, iv(), bs, tam)
+  chunkGo(nBlocos(tam), 0n, 1n, iv(), bs, tam, 8n, 0n)
+
+# O valor de encadeamento de um chunk (sem ROOT), para a árvore.
+def chunkCV(+i: Nat, +bs: List<&2, U32>) -> List<&2, U32>:
+  +tam = List.length(&2, U32, bs)
+  chunkGo(nBlocos(tam), 0n, 1n, iv(), bs, tam, 0n, i)
 
 # --- exibição e teste ------------------------------------------------------
 
@@ -238,6 +247,135 @@ def main() -> IO(Unit):
     IO.print("100   = " ++ mostra(hashChunk(as(100n))))
     IO.print("1023  = " ++ mostra(hashChunk(as(1023n))))
     IO.print("1024  = " ++ mostra(hashChunk(as(1024n))))
+
+# --- ÁRVORE (mensagem > 1024 bytes) ---------------------------------------
+#
+# A árvore do BLAKE3 combina CVs de chunk aos pares. A redução por RODADAS
+# (par, par, par…; o ímpar sobe sozinho) produz a mesma forma que o "maior
+# potência de dois à esquerda": conferi em n = 5, 6 e 7.
+
+def tamU(xs: List<&2, U32>) -> Nat:
+  match xs:
+    case Nil{}:
+      0n
+    case Con{h, t}:
+      1n+tamU(t)
+
+def dropU(s: List<&2, U32>, n: Nat) -> List<&2, U32>:
+  match s:
+    case Nil{}:
+      Nil{}
+    case Con{h, t}:
+      match n:
+        case 0n:
+          h <> t
+        case 1n+p:
+          dropU(t, p)
+
+def takeU(s: List<&2, U32>, n: Nat) -> List<&2, U32>:
+  match s:
+    case Nil{}:
+      Nil{}
+    case Con{h, t}:
+      match n:
+        case 0n:
+          Nil{}
+        case 1n+p:
+          h <> takeU(t, p)
+
+def appendU(xs: List<&2, U32>, ys: List<&2, U32>) -> List<&2, U32>:
+  match xs:
+    case Nil{}:
+      ys
+    case Con{h, t}:
+      h <> appendU(t, ys)
+
+# Fatia a mensagem em chunks de 1024 bytes (o último pode ser menor).
+# Máquina de estado: o `passo` decide, o laço recursa — nunca um chama o outro
+# de volta (Bend proíbe recursão mútua).
+type Ped is Data:
+  Ultimo{um: List<&2, U32>}
+  Mais{este: List<&2, U32>, resto: List<&2, U32>}
+
+def passoPed(b: Bool, +bs: List<&2, U32>) -> Ped:
+  match b:
+    case True{}:
+      Ultimo{bs}
+    case False{}:
+      Mais{takeU(bs, 1024n), dropU(bs, 1024n)}
+
+def pedacos(n: Nat, x: Ped) -> List<&2, List<&2, U32>>:
+  match n:
+    case 0n:
+      Nil{}
+    case 1n+p:
+      match x:
+        case Ultimo{um}:
+          um <> Nil{}
+        case Mais{este, +resto}:
+          este <> pedacos(p, passoPed(Nat.is_le(tamU(resto), 1024n), resto))
+
+# Um nó-pai: compress(IV, esq||dir, 64, PARENT[|ROOT]).
+def pai(a: List<&2, U32>, b: List<&2, U32>, flags: U32) -> List<&2, U32>:
+  +m = appendU(a, b)
+  saida(rondas(7n, 0n, estado(iv(), m, 64, flags, 0n), m))
+
+# Uma rodada: combina aos pares; o ímpar do fim sobe sozinho.
+def pares(cvs: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match cvs:
+    case Nil{}:
+      Nil{}
+    case Con{a, Nil{}}:
+      a <> Nil{}
+    case Con{a, Con{b, resto}}:
+      pai(a, b, 4) <> pares(resto)
+
+# Reduz até sobrarem dois CVs (a raiz é o par final). `n` é combustível.
+def reduz(n: Nat, cvs: List<&2, List<&2, U32>>) -> List<&2, List<&2, U32>>:
+  match n:
+    case 0n:
+      cvs
+    case 1n+p:
+      match cvs:
+        case Nil{}:
+          Nil{}
+        case Con{a, Nil{}}:
+          a <> Nil{}
+        case Con{a, Con{b, Nil{}}}:
+          a <> (b <> Nil{})
+        case Con{a, Con{b, resto}}:
+          reduz(p, pares(a <> (b <> resto)))
+
+# Os CVs dos chunks, com o contador de cada um.
+def cvsDe(cs: List<&2, List<&2, U32>>, +i: Nat) -> List<&2, List<&2, U32>>:
+  match cs:
+    case Nil{}:
+      Nil{}
+    case Con{h, t}:
+      chunkCV(i, h) <> cvsDe(t, Nat.add(i, 1n))
+
+def raiz(cvs: List<&2, List<&2, U32>>) -> Maybe<List<&2, U32>>:
+  match cvs:
+    case Con{a, Con{b, Nil{}}}:
+      Some{pai(a, b, 12)}
+    case _:
+      None{}
+
+def arvore(+bs: List<&2, U32>) -> Maybe<List<&2, U32>>:
+  +ps = pedacos((Nat.add(tamU(bs), 1n) : Nat), passoPed(Nat.is_le(tamU(bs), 1024n), bs))
+  raiz(reduz(64n, cvsDe(ps, 0n)))
+
+# --- hash completo ---------------------------------------------------------
+
+def casoHash(b: Bool, +bs: List<&2, U32>) -> Maybe<List<&2, U32>>:
+  match b:
+    case True{}:
+      Some{hashChunk(bs)}
+    case False{}:
+      arvore(bs)
+
+def hash(+bs: List<&2, U32>) -> Maybe<List<&2, U32>>:
+  casoHash(Nat.is_le(tamU(bs), 1024n), bs)
 
 # --- HEXADECIMAL -----------------------------------------------------------
 #
@@ -275,6 +413,17 @@ def hex(ws: List<&2, U32>) -> String:
     case Con{h, t}:
       palavraHex(h) ++ hex(t)
 
+def passoHex(m: Maybe<List<&2, U32>>) -> Maybe<String>:
+  match m:
+    case None{}:
+      None{}
+    case Some{ws}:
+      Some{"blake3:" ++ hex(ws)}
+
+def enderecoHV(+bs: List<&2, U32>) -> Maybe<String>:
+  passoHex(hash(bs))
+
+
 # --- BYTES -> LISTA DE U32 -------------------------------------------------
 
 def bytesGo(cs: List<&2, Char>) -> List<&2, U32>:
@@ -289,5 +438,13 @@ def bytesDe(s: String) -> List<&2, U32>:
 
 # --- O ENDEREÇO ------------------------------------------------------------
 
+# Endereço de qualquer tamanho: chunk até 1024 bytes, árvore acima.
+# Antes usava só `hashChunk`, o que daria endereço ERRADO acima de 1024 — e o
+# portão de conteúdo acusaria em falso.
+def passoEnd(m: Maybe<String>) -> String:
+  match m:
+    case None{}: ""
+    case Some{a}: a
+
 def enderecoDe(s: String) -> String:
-  "blake3:" ++ hex(hashChunk(bytesDe(s)))
+  passoEnd(enderecoHV(bytesDe(s)))

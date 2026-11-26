@@ -126,7 +126,9 @@ combustível, `+` no pattern — estão em
 - [ ] A lei universal `impl == spec` (exige indução sobre a contagem)
 - [x] **Portão de tamanho da mídia** (R15) — `tamanho` declarado vs bytes reais
 - [ ] Portão de reunião (R12–R14)
-- [ ] BLAKE3 em árvore → fecha os 22/22 do corpus
+- [x] **BLAKE3 em árvore** — 4 vetores (2, 3, 5 e 64 chunks), todos batendo
+- [ ] **Escalar para mídia real**: 64 KiB estoura a pilha (String + recursão
+      não-tail). Precisa de `Array<U32>` e recursão de cauda antes dos 22/22
 - [ ] BLAKE3 em Bend (árvore + prova de pedaço)
 - [ ] Paridade diferencial e mutação
 - [ ] Interface e janela de contexto

@@ -33,6 +33,14 @@ def as(n: Nat) -> List<&2, U32>:
     case 1n+p:
       97 <> as(p)
 
+# n caracteres 'a' como STRING (para o endereço, que recebe texto).
+def asStr(n: Nat) -> String:
+  match n:
+    case 0n:
+      ""
+    case 1n+p:
+      "a" ++ asStr(p)
+
 def ESPERADO_63() -> String:
   "201730586 2236247797 1014136989 2435030700 865779923 3850601472 4267134018 2040226408 "
 
@@ -60,6 +68,24 @@ def main() -> IO(Unit):
 
     confere("1024 bytes", B.mostra(B.hashChunk(as(1024n))),
       "1570643034 2190072197 2390623127 2963011108 1286079718 4021535633 1956873287 3640666497 ")
+
+    IO.print("— árvore (mensagem > 1024 bytes) —")
+
+    confere("1025 bytes (2 chunks)", B.enderecoDe(asStr(1025n)),
+      "blake3:c59d2e12583df14d951e757a42f1734d355c8c5b1db6b6a33ab2bfabeed40c7d")
+
+    confere("1500 bytes (2 chunks)", B.enderecoDe(asStr(1500n)),
+      "blake3:275245ebeca2479343a5beef65ddea497fd356f03c056b868bb2667de08ca242")
+
+    confere("3000 bytes (3 chunks, ímpar)", B.enderecoDe(asStr(3000n)),
+      "blake3:a012abdd339b966bfbf116187ba42db7a6aea0ca9d47219b0f88efdf99cd1b2e")
+
+    confere("5000 bytes (5 chunks)", B.enderecoDe(asStr(5000n)),
+      "blake3:09d0d29a5f2dc69dff0809823ca867836c3a3cfb00e12df06d92e3f0f70629e9")
+
+    # 65536 bytes: NÃO roda. `asStr` é recursivo e `++` é O(n), então 64 KiB
+    # estoura a pilha. O digest é conhecido (028712f8…), mas o caminho atual não
+    # escala — precisa de Array e recursão de cauda. Limitação registrada.
 
     confere("abc", B.mostra(B.hashChunk([97, 98, 99])),
       "2897426276 860964408 1966847743 3045931559 1180222792 64715101 1822176765 2241707477 ")
