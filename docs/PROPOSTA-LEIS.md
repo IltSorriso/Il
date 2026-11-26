@@ -245,4 +245,10 @@ trabalho, e continua sendo, escolha qualquer que for.
 (`Portao`/`Portoes`), com `passou`, `motivo` e `conferirForma` derivado do
 registro. Os 11 testes seguem verdes — o comportamento não mudou.
 
-**A seguir:** o portão de licença (B), que exige o depósito na assinatura.
+**Feito também:** o portão de licença com resolução (`nucleo/deposito.bend` +
+`avaliaLicenca` em `juiz.bend`). A licença fantasma, que antes era `Ok`, agora é
+`Erro{LicencaNaoResolve}`; apontar para objeto que não é `licenca` dá
+`Erro{LicencaNaoECatalogo}`.
+
+**A seguir:** o módulo `spec/` — a transcrição independente de R10/R11, sem a
+qual a LEI 2 seria o portão concordando consigo mesmo.

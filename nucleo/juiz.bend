@@ -1,5 +1,6 @@
 import Base
 import ./texto.bend as T
+import ./deposito.bend as D
 
 # ===========================================================================
 # juiz.bend — o veredito do Il v3.
@@ -189,17 +190,17 @@ def faixaOk(+s: String) -> Bool:
 
 # --- PORTÕES: tri-estado com curto-circuito (decisão D) --------------------
 #
-# Cada portão é `Passou`, `Falhou` ou `NaoAvaliado`. O juiz para no primeiro que
-# falha, e os seguintes ficam `NaoAvaliado` — é o curto-circuito de sempre, mas
-# agora o resultado CARREGA o que foi avaliado. É isso que torna a lei
-# `ok ⇒ canônico` enunciável: `p.forma` está no valor, não escondido na cadeia.
+# Cada portão é `Passou`, `Falhou{motivo}` ou `NaoAvaliado`. O juiz para no
+# primeiro que falha; os seguintes ficam `NaoAvaliado`. O resultado CARREGA o
+# que foi avaliado — é o que torna a lei `ok ⇒ canônico` enunciável.
 #
-# `passou` significa "nada falhou no que foi avaliado" — não "tudo foi
-# verificado". A diferença é honesta e está no tipo.
+# `Falhou` carrega o motivo: com curto-circuito só um falha, mas guardar o
+# motivo no registro evita reconstruí-lo e mantém os três motivos de licença
+# distintos (ausente / não resolve / não é catálogo).
 
 type Portao is Data:
   Passou{}
-  Falhou{}
+  Falhou{motivo: Motivo}
   NaoAvaliado{}
 
 type Portoes is Data:
@@ -208,82 +209,148 @@ type Portoes is Data:
 
 def ehFalhou(p: Portao) -> Bool:
   match p:
-    case Falhou{}:
+    case Falhou{m}:
       True{}
     case _:
       False{}
 
+def semItens() -> List<&2, D.Item>:
+  Nil{}
+
 # --- saídas da cadeia ------------------------------------------------------
 
-def semTipo() -> Portoes:
-  P{NaoAvaliado{}, Falhou{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}}
+def soSemTipo() -> Portoes:
+  P{NaoAvaliado{}, Falhou{Forma{}}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}}
 
-def falhouForma(esp: Portao) -> Portoes:
-  P{esp, Falhou{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}}
+def soEspecie() -> Portoes:
+  P{Falhou{EspecieDesconhecida{}}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}}
 
-def falhouEspecie() -> Portoes:
-  P{Falhou{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}}
+def soForma() -> Portoes:
+  P{Passou{}, Falhou{Forma{}}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}}
 
-def comPrazo(esp: Portao, pr: Portao) -> Portoes:
-  P{esp, Passou{}, NaoAvaliado{}, NaoAvaliado{}, pr, NaoAvaliado{}}
+def soPrazo(pr: Portao) -> Portoes:
+  P{Passou{}, Passou{}, NaoAvaliado{}, NaoAvaliado{}, pr, NaoAvaliado{}}
 
-# --- a cadeia (de baixo para cima: def só chama o que está acima) ----------
+def soLicenca(pr: Portao, l: Portao) -> Portoes:
+  P{Passou{}, Passou{}, NaoAvaliado{}, NaoAvaliado{}, pr, l}
 
-def fimPrazo(b: Bool, esp: Portao) -> Portoes:
+# --- o portão da licença (decisão B: resolução) ----------------------------
+
+def ehReservado(+v: String) -> Bool:
+  String.eq(v, "reservado")
+
+def ehEndereco(+v: String) -> Bool:
+  Bool.and(String.starts_with(v, "blake3:"), Nat.is_eq(String.length(v), 71n))
+
+def passoLic4(b: Bool) -> Portao:
   match b:
     case True{}:
-      comPrazo(esp, Passou{})
+      Passou{}
     case False{}:
-      comPrazo(esp, Falhou{})
+      Falhou{LicencaNaoECatalogo{}}
 
-def campoPrazo(v: Maybe<List<&2, Char>>, esp: Portao) -> Portoes:
+def passoLic3(m: Maybe<String>) -> Portao:
+  match m:
+    case None{}:
+      Falhou{LicencaNaoResolve{}}
+    case Some{t}:
+      passoLic4(String.eq(t, "licenca"))
+
+def passoLic2(b: Bool, +v: String, +itens: List<&2, D.Item>) -> Portao:
+  match b:
+    case True{}:
+      passoLic3(D.tipoDe(v, itens))
+    case False{}:
+      Falhou{LicencaAusente{}}
+
+def passoLic1(b: Bool, +v: String, +itens: List<&2, D.Item>) -> Portao:
+  match b:
+    case True{}:
+      Passou{}
+    case False{}:
+      passoLic2(ehEndereco(v), v, itens)
+
+def passoLic0(v: Maybe<List<&2, Char>>, +itens: List<&2, D.Item>) -> Portao:
   match v:
     case None{}:
-      comPrazo(esp, Falhou{})
+      Falhou{LicencaAusente{}}
     case Some{+cs}:
-      fimPrazo(Bool.and(prazoOk(String.from_list(cs)), faixaOk(String.from_list(cs))), esp)
+      passoLic1(ehReservado(String.from_list(cs)), String.from_list(cs), itens)
 
-def passoPrazo(decl: Bool, +ls: List<&2, List<&2, Char>>, esp: Portao) -> Portoes:
-  match decl:
-    case True{}:
-      campoPrazo(T.campo("prazo", ls), esp)
-    case False{}:
-      comPrazo(esp, Passou{})
+def avaliaLicenca(v: Maybe<List<&2, Char>>, +itens: List<&2, D.Item>) -> Portao:
+  passoLic0(v, itens)
 
-def depoisOrdem(b: Bool, tipo: String, +ls: List<&2, List<&2, Char>>, esp: Portao) -> Portoes:
+# --- a cadeia (de baixo para cima) -----------------------------------------
+
+def portaoDe(b: Bool) -> Portao:
   match b:
     case True{}:
-      passoPrazo(String.eq(tipo, "declaracao"), ls, esp)
+      Passou{}
     case False{}:
-      falhouForma(esp)
+      Falhou{PrazoInvalido{}}
+
+def aposPrazo(pr: Portao, +ls: List<&2, List<&2, Char>>,
+              +itens: List<&2, D.Item>) -> Portoes:
+  match pr:
+    case Falhou{m}:
+      soPrazo(pr)
+    case _:
+      soLicenca(pr, avaliaLicenca(T.campo("licenca", ls), itens))
+
+def fimPrazo(b: Bool, +ls: List<&2, List<&2, Char>>,
+             +itens: List<&2, D.Item>) -> Portoes:
+  aposPrazo(portaoDe(b), ls, itens)
+
+def campoPrazo(v: Maybe<List<&2, Char>>, +ls: List<&2, List<&2, Char>>,
+               +itens: List<&2, D.Item>) -> Portoes:
+  match v:
+    case None{}:
+      aposPrazo(Falhou{PrazoInvalido{}}, ls, itens)
+    case Some{+cs}:
+      fimPrazo(Bool.and(prazoOk(String.from_list(cs)), faixaOk(String.from_list(cs))), ls, itens)
+
+def passoPrazo(decl: Bool, +ls: List<&2, List<&2, Char>>,
+               +itens: List<&2, D.Item>) -> Portoes:
+  match decl:
+    case True{}:
+      campoPrazo(T.campo("prazo", ls), ls, itens)
+    case False{}:
+      aposPrazo(Passou{}, ls, itens)
+
+def depoisOrdem(b: Bool, tipo: String, +ls: List<&2, List<&2, Char>>,
+                +itens: List<&2, D.Item>) -> Portoes:
+  match b:
+    case True{}:
+      passoPrazo(String.eq(tipo, "declaracao"), ls, itens)
+    case False{}:
+      soForma()
 
 def comEsperados(vs: Maybe<List<&2, String>>, tipo: String,
                  +ls: List<&2, List<&2, Char>>, +texto: String,
-                 esp: Portao) -> Portoes:
+                 +itens: List<&2, D.Item>) -> Portoes:
   match vs:
     case None{}:
-      falhouEspecie()
+      soEspecie()
     case Some{ks}:
-      depoisOrdem(confereOrdem(ls, ks, texto), tipo, ls, esp)
+      depoisOrdem(confereOrdem(ls, ks, texto), tipo, ls, itens)
 
 def depoisTipo(v: Maybe<List<&2, Char>>, +ls: List<&2, List<&2, Char>>,
-               +texto: String) -> Portoes:
+               +texto: String, +itens: List<&2, D.Item>) -> Portoes:
   match v:
     case None{}:
-      semTipo()
+      soSemTipo()
     case Some{+cs}:
-      comEsperados(esperados(String.from_list(cs)), String.from_list(cs), ls, texto, Passou{})
+      comEsperados(esperados(String.from_list(cs)), String.from_list(cs), ls, texto, itens)
 
-def passoFinal(b: Bool, +texto: String) -> Portoes:
+def passoFinal(b: Bool, +texto: String, +itens: List<&2, D.Item>) -> Portoes:
   match b:
     case True{}:
-      depoisTipo(T.campo("tipo", T.linhas(texto)), T.linhas(texto), texto)
+      depoisTipo(T.campo("tipo", T.linhas(texto)), T.linhas(texto), texto, itens)
     case False{}:
-      semTipo()
+      soSemTipo()
 
-# O juiz: texto -> registro de portões.
-def portoes(+texto: String) -> Portoes:
-  passoFinal(String.ends_with(texto, "\n"), texto)
+def portoes(+texto: String, +itens: List<&2, D.Item>) -> Portoes:
+  passoFinal(String.ends_with(texto, "\n"), texto, itens)
 
 # --- leitura do registro ---------------------------------------------------
 
@@ -297,49 +364,46 @@ def passou(p: Portoes) -> Bool:
               Bool.or(ehFalhou(reuniao),
                 Bool.or(ehFalhou(prazo), ehFalhou(licenca)))))))
 
-# O motivo é o PRIMEIRO que falha, na ordem da R22: forma, espécie, conteúdo,
-# reunião, prazo, licença. Com curto-circuito só um pode estar `Falhou`, mas a
-# ordem fica explícita para quando o registro for preenchido inteiro.
 def mot6(l: Portao) -> Maybe<Motivo>:
   match l:
-    case Falhou{}:
-      Some{LicencaAusente{}}
+    case Falhou{m}:
+      Some{m}
     case _:
       None{}
 
 def mot5(pr: Portao, l: Portao) -> Maybe<Motivo>:
   match pr:
-    case Falhou{}:
-      Some{PrazoInvalido{}}
+    case Falhou{m}:
+      Some{m}
     case _:
       mot6(l)
 
 def mot4(r: Portao, pr: Portao, l: Portao) -> Maybe<Motivo>:
   match r:
-    case Falhou{}:
-      Some{ReuniaoQuebrada{}}
+    case Falhou{m}:
+      Some{m}
     case _:
       mot5(pr, l)
 
 def mot3(c: Portao, r: Portao, pr: Portao, l: Portao) -> Maybe<Motivo>:
   match c:
-    case Falhou{}:
-      Some{ConteudoAusente{}}
+    case Falhou{m}:
+      Some{m}
     case _:
       mot4(r, pr, l)
 
 def mot2(esp: Portao, c: Portao, r: Portao, pr: Portao, l: Portao) -> Maybe<Motivo>:
   match esp:
-    case Falhou{}:
-      Some{EspecieDesconhecida{}}
+    case Falhou{m}:
+      Some{m}
     case _:
       mot3(c, r, pr, l)
 
 def mot1(f: Portao, esp: Portao, c: Portao, r: Portao, pr: Portao,
          l: Portao) -> Maybe<Motivo>:
   match f:
-    case Falhou{}:
-      Some{Forma{}}
+    case Falhou{m}:
+      Some{m}
     case _:
       mot2(esp, c, r, pr, l)
 
@@ -367,6 +431,10 @@ def decidir(ok: Bool, m: Maybe<Motivo>) -> Veredito:
 def vereditoDe(+p: Portoes) -> Veredito:
   decidir(passou(p), motivo(p))
 
-# API pública: mantém o nome e o comportamento anteriores.
+# API pública sem depósito: suficiente para a camada de forma.
 def conferirForma(+texto: String) -> Veredito:
-  vereditoDe(portoes(texto))
+  vereditoDe(portoes(texto, semItens()))
+
+# API com depósito: a licença passa a resolver de verdade.
+def conferir(+texto: String, +itens: List<&2, D.Item>) -> Veredito:
+  vereditoDe(portoes(texto, itens))

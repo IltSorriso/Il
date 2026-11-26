@@ -1,5 +1,6 @@
 import Base
 import ../nucleo/juiz.bend as J
+import ../nucleo/deposito.bend as Dep
 
 # ===========================================================================
 # testes do juiz (camada de forma) — escritos e rodados em Bend.
@@ -81,6 +82,23 @@ def DECL_SEM_PRAZO() -> String:
 def DECL_PRAZO_CURTO() -> String:
   "tipo: declaracao\nramo: x\nprazo: 2027-3-15\ntexto: blake3:abc\nlicenca: reservado\n"
 
+# --- casos de licença (decisão B: resolução) -------------------------------
+
+def CATALOGO() -> String:
+  "blake3:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+
+def OUTRA_COISA() -> String:
+  "blake3:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+
+def FANTASMA() -> String:
+  "blake3:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+
+def ITENS() -> List<&2, Dep.Item>:
+  [ Dep.I{CATALOGO(), "licenca"}, Dep.I{OUTRA_COISA(), "musica"} ]
+
+def COM_LIC(v: String) -> String:
+  "tipo: anotacao\nconteudo: blake3:abc\nlicenca: " ++ v ++ "\n"
+
 def main() -> IO(Unit):
   do IO<Unit>:
     IO.print("— juiz: camada de forma —")
@@ -99,3 +117,10 @@ def main() -> IO(Unit):
     # `prazo-invalido` é para valor presente e malformado.
     confere("sem o campo prazo",   mostraV(J.conferirForma(DECL_SEM_PRAZO())), "forma")
     confere("prazo 2027-3-15",     mostraV(J.conferirForma(DECL_PRAZO_CURTO())), "prazo-invalido")
+
+    IO.print("— licença: resolução (decisão B) —")
+    confere("reservado",           mostraV(J.conferir(COM_LIC("reservado"), ITENS())), "ok")
+    confere("aponta p/ catálogo",  mostraV(J.conferir(COM_LIC(CATALOGO()), ITENS())), "ok")
+    confere("aponta p/ música",    mostraV(J.conferir(COM_LIC(OUTRA_COISA()), ITENS())), "licenca-nao-e-catalogo")
+    confere("aponta p/ o vazio",   mostraV(J.conferir(COM_LIC(FANTASMA()), ITENS())), "licenca-nao-resolve")
+    confere("nem reservado nem endereço", mostraV(J.conferir(COM_LIC("lixo"), ITENS())), "licenca-ausente")

@@ -114,7 +114,9 @@ combustível, `+` no pattern — estão em
 - [ ] BLAKE3 em árvore (mensagem > 1024 B) e codificação hexadecimal
 - [x] **Juiz com registro de portões** (`Portao` tri-estado, curto-circuito) —
       decisão D aprovada; 11/11 testes preservados
-- [ ] Portão de licença com resolução no depósito (decisão B aprovada)
+- [x] **Portão de licença com resolução** (decisão B) — `reservado`, ou endereço
+      que resolve e é espécie `licenca`; três motivos distintos; 16/16 testes
+- [ ] Módulo `spec/` e a lei `impl == spec` (o próximo bloco)
 - [ ] Núcleo completo (portões de conteúdo e reunião)
 - [ ] BLAKE3 em Bend (árvore + prova de pedaço)
 - [ ] Paridade diferencial e mutação
