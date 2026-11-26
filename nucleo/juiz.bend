@@ -299,43 +299,54 @@ def portaoDe(b: Bool) -> Portao:
     case False{}:
       Falhou{PrazoInvalido{}}
 
-def aposPrazo(pr: Portao, +ls: List<&2, List<&2, Char>>,
+# R9: `licenca` é a base — é a ÚNICA espécie sem campo `licenca`. Licenciar a
+# licença levaria a regressão infinita. Este é o único lugar que sabe disso.
+def isentaLicenca(b: Bool, pr: Portao, +ls: List<&2, List<&2, Char>>,
+                  +itens: List<&2, D.Item>) -> Portoes:
+  match b:
+    case True{}:
+      soLicenca(pr, Passou{})
+    case False{}:
+      soLicenca(pr, avaliaLicenca(T.campo("licenca", ls), itens))
+
+def aposPrazo(pr: Portao, tipo: String, +ls: List<&2, List<&2, Char>>,
               +itens: List<&2, D.Item>) -> Portoes:
   match pr:
     case Falhou{m}:
       soPrazo(pr)
     case _:
-      soLicenca(pr, avaliaLicenca(T.campo("licenca", ls), itens))
+      isentaLicenca(String.eq(tipo, "licenca"), pr, ls, itens)
 
-def fimPrazo(b: Bool, +ls: List<&2, List<&2, Char>>,
+def fimPrazo(b: Bool, tipo: String, +ls: List<&2, List<&2, Char>>,
              +itens: List<&2, D.Item>) -> Portoes:
-  aposPrazo(portaoDe(b), ls, itens)
+  aposPrazo(portaoDe(b), tipo, ls, itens)
 
-def campoPrazo(v: Maybe<List<&2, Char>>, +ls: List<&2, List<&2, Char>>,
+def campoPrazo(v: Maybe<List<&2, Char>>, tipo: String,
+               +ls: List<&2, List<&2, Char>>,
                +itens: List<&2, D.Item>) -> Portoes:
   match v:
     case None{}:
-      aposPrazo(Falhou{PrazoInvalido{}}, ls, itens)
+      aposPrazo(Falhou{PrazoInvalido{}}, tipo, ls, itens)
     case Some{+cs}:
-      fimPrazo(Bool.and(prazoOk(String.from_list(cs)), faixaOk(String.from_list(cs))), ls, itens)
+      fimPrazo(Bool.and(prazoOk(String.from_list(cs)), faixaOk(String.from_list(cs))), tipo, ls, itens)
 
-def passoPrazo(decl: Bool, +ls: List<&2, List<&2, Char>>,
+def passoPrazo(decl: Bool, tipo: String, +ls: List<&2, List<&2, Char>>,
                +itens: List<&2, D.Item>) -> Portoes:
   match decl:
     case True{}:
-      campoPrazo(T.campo("prazo", ls), ls, itens)
+      campoPrazo(T.campo("prazo", ls), tipo, ls, itens)
     case False{}:
-      aposPrazo(Passou{}, ls, itens)
+      aposPrazo(Passou{}, tipo, ls, itens)
 
-def depoisOrdem(b: Bool, tipo: String, +ls: List<&2, List<&2, Char>>,
+def depoisOrdem(b: Bool, +tipo: String, +ls: List<&2, List<&2, Char>>,
                 +itens: List<&2, D.Item>) -> Portoes:
   match b:
     case True{}:
-      passoPrazo(String.eq(tipo, "declaracao"), ls, itens)
+      passoPrazo(String.eq(tipo, "declaracao"), tipo, ls, itens)
     case False{}:
       soForma()
 
-def comEsperados(vs: Maybe<List<&2, String>>, tipo: String,
+def comEsperados(vs: Maybe<List<&2, String>>, +tipo: String,
                  +ls: List<&2, List<&2, Char>>, +texto: String,
                  +itens: List<&2, D.Item>) -> Portoes:
   match vs:

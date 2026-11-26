@@ -84,6 +84,9 @@ def DECL_PRAZO_CURTO() -> String:
 
 # --- casos de licença (decisão B: resolução) -------------------------------
 
+def CATALOGO_CC() -> String:
+  "tipo: licenca\ncatalogo: CC\nnome: CC0-1.0\nsigilo: publico\n"
+
 def CATALOGO() -> String:
   "blake3:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 
@@ -117,6 +120,9 @@ def main() -> IO(Unit):
     # `prazo-invalido` é para valor presente e malformado.
     confere("sem o campo prazo",   mostraV(J.conferirForma(DECL_SEM_PRAZO())), "forma")
     confere("prazo 2027-3-15",     mostraV(J.conferirForma(DECL_PRAZO_CURTO())), "prazo-invalido")
+
+    # R9: `licenca` é a base — não se licencia a licença.
+    confere("bolha de espécie licenca", mostraV(J.conferirForma(CATALOGO_CC())), "ok")
 
     IO.print("— licença: resolução (decisão B) —")
     confere("reservado",           mostraV(J.conferir(COM_LIC("reservado"), ITENS())), "ok")
