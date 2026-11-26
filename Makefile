@@ -25,6 +25,8 @@ testar: ## testes do núcleo, em Bend
 	$(BEND) tests/blake3.bend
 	@echo
 	$(BEND) tests/licenca.bend
+	@echo
+	$(BEND) tests/endereco.bend
 
 provar: ## portão de provas (LAWS -> PROOF)
 	$(BEND) PROOF.bend

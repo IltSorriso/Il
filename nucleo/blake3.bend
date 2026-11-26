@@ -238,3 +238,56 @@ def main() -> IO(Unit):
     IO.print("100   = " ++ mostra(hashChunk(as(100n))))
     IO.print("1023  = " ++ mostra(hashChunk(as(1023n))))
     IO.print("1024  = " ++ mostra(hashChunk(as(1024n))))
+
+# --- HEXADECIMAL -----------------------------------------------------------
+#
+# As 8 palavras do digest viram 64 caracteres. Cada palavra é serializada em
+# LITTLE-ENDIAN (o byte menos significativo primeiro) — é o que faz o digest de
+# "abc" começar em "6437b3ac", e não em "acb33764".
+
+def casoNivel(b: Bool, n: Nat) -> Char:
+  match b:
+    case True{}:
+      Char.from_u32(U32.from_nat(Nat.add(48n, n)))
+    case False{}:
+      Char.from_u32(U32.from_nat(Nat.add(87n, n)))
+
+def nivel(+n: Nat) -> Char:
+  casoNivel(Nat.is_lt(n, 10n), n)
+
+def byteHex(+b: Nat) -> String:
+  String.from_list([nivel(Nat.div(b, 16n)), nivel(Nat.mod(b, 16n))])
+
+def palavraHex(w: U32) -> String:
+  +n = U32.to_nat(w)
+  String.append(
+    String.append(
+      byteHex(Nat.mod(n, 256n)),
+      byteHex(Nat.mod(Nat.div(n, 256n), 256n))),
+    String.append(
+      byteHex(Nat.mod(Nat.div(n, 65536n), 256n)),
+      byteHex(Nat.mod(Nat.div(n, 16777216n), 256n))))
+
+def hex(ws: List<&2, U32>) -> String:
+  match ws:
+    case Nil{}:
+      ""
+    case Con{h, t}:
+      palavraHex(h) ++ hex(t)
+
+# --- BYTES -> LISTA DE U32 -------------------------------------------------
+
+def bytesGo(cs: List<&2, Char>) -> List<&2, U32>:
+  match cs:
+    case Nil{}:
+      Nil{}
+    case Con{h, t}:
+      Char.to_u32(h) <> bytesGo(t)
+
+def bytesDe(s: String) -> List<&2, U32>:
+  bytesGo(String.to_list(s))
+
+# --- O ENDEREÇO ------------------------------------------------------------
+
+def enderecoDe(s: String) -> String:
+  "blake3:" ++ hex(hashChunk(bytesDe(s)))
