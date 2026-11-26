@@ -124,7 +124,9 @@ combustível, `+` no pattern — estão em
 - [x] **Módulo `spec/`** — transcrição independente de R10/R11, com formulação
       diferente (contagem × cadeia) e **diferencial 10/10** contra o núcleo
 - [ ] A lei universal `impl == spec` (exige indução sobre a contagem)
-- [ ] Núcleo completo (portões de conteúdo e reunião)
+- [x] **Portão de tamanho da mídia** (R15) — `tamanho` declarado vs bytes reais
+- [ ] Portão de reunião (R12–R14)
+- [ ] BLAKE3 em árvore → fecha os 22/22 do corpus
 - [ ] BLAKE3 em Bend (árvore + prova de pedaço)
 - [ ] Paridade diferencial e mutação
 - [ ] Interface e janela de contexto
