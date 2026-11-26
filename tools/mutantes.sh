@@ -11,6 +11,7 @@
 #   M1  dropN(s, 0n) devolve `t` em vez de `h <> t`   → mata drop_zero
 #   M2  valorDe tira 3 caracteres em vez de 2          → mata vetor_valida
 #   M3  o campo `tipo` é lido como `tip`               → mata vetor_sem_tipo
+#   M4  junta descarta a cabeça de a                   → mata junta_conserva
 # ---------------------------------------------------------------------------
 set -eu
 cd "$(dirname "$0")/.."
@@ -30,7 +31,11 @@ if ! ( cd "$S" && bend PROOF.bend 2>&1 | grep -q "ALL PROOFS CHECK" ); then
   exit 1
 fi
 
-cat > "$S/mutar_M1.py" <<'PY'
+gerar() {
+  cat > "$S/mutar_$1.py"
+}
+
+gerar M1 <<'PY'
 import pathlib
 p = pathlib.Path("nucleo/texto.bend"); t = p.read_text()
 antigo = """        case 0n:
@@ -41,7 +46,7 @@ assert antigo in t, "ancora do M1 nao encontrada"
 p.write_text(t.replace(antigo, novo))
 PY
 
-cat > "$S/mutar_M2.py" <<'PY'
+gerar M2 <<'PY'
 import pathlib
 p = pathlib.Path("nucleo/texto.bend"); t = p.read_text()
 antigo = "String.length(chave) + 2n"
@@ -50,7 +55,7 @@ assert antigo in t, "ancora do M2 nao encontrada"
 p.write_text(t.replace(antigo, novo))
 PY
 
-cat > "$S/mutar_M3.py" <<'PY'
+gerar M3 <<'PY'
 import pathlib
 p = pathlib.Path("nucleo/juiz.bend"); t = p.read_text()
 antigo = 'T.campo("tipo", T.linhas(texto))'
@@ -59,9 +64,21 @@ assert antigo in t, "ancora do M3 nao encontrada"
 p.write_text(t.replace(antigo, novo))
 PY
 
-for M in M1 M2 M3; do
+gerar M4 <<'PY'
+import pathlib
+p = pathlib.Path("nucleo/reuniao.bend"); t = p.read_text()
+antigo = """    case Con{h, t}:
+      h <> junta(t, ys)"""
+novo = """    case Con{h, t}:
+      junta(t, ys)"""
+assert antigo in t, "ancora do M4 nao encontrada"
+p.write_text(t.replace(antigo, novo))
+PY
+
+for M in M1 M2 M3 M4; do
   cp "$(pwd)/nucleo/texto.bend" "$S/nucleo/texto.bend"
   cp "$(pwd)/nucleo/juiz.bend" "$S/nucleo/juiz.bend"
+  cp "$(pwd)/nucleo/reuniao.bend" "$S/nucleo/reuniao.bend"
   ( cd "$S" && python3 "mutar_$M.py" )
   if ( cd "$S" && bend PROOF.bend 2>&1 | grep -q "ALL PROOFS CHECK" ); then
     echo "  $M: SOBREVIVEU — lei fraca" >&2
@@ -75,4 +92,4 @@ if [ "$falhas" -ne 0 ]; then
   echo "MUTAÇÃO FALHOU — $falhas lei(s) não pegaram o erro." >&2
   exit 1
 fi
-echo "MUTAÇÃO OK — 3 de 3 mortos: as leis são falsificáveis."
+echo "MUTAÇÃO OK — 4 de 4 mortos: as leis são falsificáveis."

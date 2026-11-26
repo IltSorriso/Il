@@ -1,6 +1,7 @@
 import Base
 import ./nucleo/texto.bend as T
 import ./nucleo/juiz.bend as J
+import ./nucleo/reuniao.bend as R
 
 # ===========================================================================
 # LAWS.bend — as leis do núcleo do Il v3.
@@ -37,3 +38,11 @@ law vetor_valida:
 # VETOR 4 (juiz) — sem `tipo` não é bolha, e o veredito diz isso.
 law vetor_sem_tipo:
   {J.conferirForma("conteudo: blake3:abc\nlicenca: reservado\n") == J.Erro{J.Forma{}} : J.Veredito}
+
+# LEI 5 (reunião) — reunir não perde nem inventa parte (R13, R14).
+# RATIFICADA pelo humano em 2026-11-25. É a base do portão de reunião: sem ela,
+# "o todo é a união das partes" seria frase.
+law junta_conserva:
+  for +a: List<&2, U32>
+  for +b: List<&2, U32>
+  {R.tam(R.junta(a, b)) == Nat.add(R.tam(a), R.tam(b)) : Nat}

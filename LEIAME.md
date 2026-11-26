@@ -106,8 +106,8 @@ combustível, `+` no pattern — estão em
 - [x] Autoteste com **14/14** casos (um por portão, cada um disparando o `Motivo` certo)
 - [x] Corpus de 22 objetos gerado, verificado: 10 bolhas `Ok`, 3 quebradas com
       `Motivo` distinto, 9 folhas recusadas como "não é bolha"
-- [x] **Leis e provas** (`LAWS.bend` / `PROOF.bend`) — 2 leis + 2 vetores,
-      `--verdict` verde e **3/3 mutantes mortos** (`make mutantes`)
+- [x] **Leis e provas** (`LAWS.bend` / `PROOF.bend`) — 3 leis + 2 vetores,
+      `--verdict` verde e **4/4 mutantes mortos** (`make mutantes`)
 - [x] **BLAKE3 em Bend, chunk** (`nucleo/blake3.bend`) — compressão, encadeamento
       de até 16 blocos, flags START/END/ROOT; **8/8 vetores** batem (0, 1, 63,
       64, 100, 1023, 1024 bytes e "abc")

@@ -81,6 +81,7 @@ Hoje, em `LAWS.bend`:
 | `drop_tudo` | tirar o comprimento inteiro esvazia a lista |
 | `vetor_valida` | (vetor) a bolha canônica mínima é aceita |
 | `vetor_sem_tipo` | (vetor) sem `tipo` o veredito é `Erro{Forma}` |
+| `junta_conserva` | a reunião não perde nem inventa parte (R13, R14) |
 
 As duas últimas são **vetores de regressão**, não teoremas: fixam um caso
 concreto, como `abc_vector` no `bend-sha256`. Nomeá-los `vetor_*` é o que

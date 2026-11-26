@@ -58,7 +58,9 @@ de ter a lei primeiro; descobrir isso depois de 600 linhas seria pior.
 
 ## 3. LEI 1 — a reunião não perde nem inventa parte
 
-**Estado: pronta. Prova escrita e validada (`ALL PROOFS CHECK`, `--verdict`).**
+**Estado: RATIFICADA pelo humano em 2026-11-25 e já em `LAWS.bend`.**
+Prova em `PROOF.bend`, kernel verde, e o mutante M4 (`junta` descarta a cabeça)
+confirma que a lei pega erro.
 
 ```python
 law junta_conserva:

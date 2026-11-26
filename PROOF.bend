@@ -1,5 +1,6 @@
 import Base
 import ./LAWS.bend as Laws
+import ./nucleo/reuniao.bend as R
 
 # ===========================================================================
 # PROOF.bend — as provas das leis de LAWS.bend.
@@ -45,3 +46,15 @@ def Laws.vetor_valida():
 # PROVA da LEI 4 — o veredito computa.
 def Laws.vetor_sem_tipo():
   {==}
+
+# PROVA da LEI 5 — indução em a.
+#   Nil: tam(junta(Nil,b)) = tam(b) = 0 + tam(b).
+#   Con: junta(h<>t, b) = h <> junta(t,b); tam dá 1 + tam(junta(t,b)), e a
+#        hipótese de indução reescreve para 1 + tam(t) + tam(b).
+def Laws.junta_conserva(a, b):
+  match a:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      %Laws.junta_conserva(t, b) : {1n+R.tam(R.junta(t, b)) == 1n+_ : Nat}
+      {==}
