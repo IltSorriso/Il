@@ -33,6 +33,15 @@ def as(n: Nat) -> List<&2, U32>:
     case 1n+p:
       97 <> as(p)
 
+# n bytes 'a' como LISTA (de cauda): para 64 KiB o caminho por String estoura
+# a pilha em `String.to_list`, que é da Base.
+def bytesA(n: Nat, acc: List<&2, U32>) -> List<&2, U32>:
+  match n:
+    case 0n:
+      acc
+    case 1n+p:
+      bytesA(p, 97 <> acc)
+
 # n caracteres 'a' como STRING (para o endereço, que recebe texto).
 def asStr(n: Nat) -> String:
   match n:
@@ -86,6 +95,11 @@ def main() -> IO(Unit):
     # 65536 bytes: NÃO roda. `asStr` é recursivo e `++` é O(n), então 64 KiB
     # estoura a pilha. O digest é conhecido (028712f8…), mas o caminho atual não
     # escala — precisa de Array e recursão de cauda. Limitação registrada.
+
+    # 64 KiB: o tamanho da mídia do corpus. Exige hash direto dos bytes e
+    # recursão de cauda em `bytesGo` e `tamU` — antes estourava a pilha.
+    confere("65536 bytes (64 chunks)", B.enderecoDeBytes(bytesA(65536n, Nil{})),
+      "blake3:028712f89696339b8c9ecbb821977d434235d8ae98821d29094933439b2b402b")
 
     confere("abc", B.mostra(B.hashChunk([97, 98, 99])),
       "2897426276 860964408 1966847743 3045931559 1180222792 64715101 1822176765 2241707477 ")

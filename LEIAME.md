@@ -129,8 +129,9 @@ combustível, `+` no pattern — estão em
       `reuniao-quebrada` (3 testes). O motivo vazava do portão de conteúdo
       porque `comparaEndereco` era reusado entre eles
 - [x] **BLAKE3 em árvore** — 4 vetores (2, 3, 5 e 64 chunks), todos batendo
-- [ ] **Escalar para mídia real**: 64 KiB estoura a pilha (String + recursão
-      não-tail). Precisa de `Array<U32>` e recursão de cauda antes dos 22/22
+- [x] **Escala**: 64 KiB de bytes em **5 s**, digest correto. Eram dois `def`
+      fundos (`bytesGo`, `tamU`); o caminho por `String` ainda não escala (a
+      Base é recursiva), então mídia usa `enderecoDeBytes`
 - [ ] BLAKE3 em Bend (árvore + prova de pedaço)
 - [ ] Paridade diferencial e mutação
 - [ ] Interface e janela de contexto

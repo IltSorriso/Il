@@ -254,12 +254,17 @@ def main() -> IO(Unit):
 # (par, par, par…; o ímpar sobe sozinho) produz a mesma forma que o "maior
 # potência de dois à esquerda": conferi em n = 5, 6 e 7.
 
-def tamU(xs: List<&2, U32>) -> Nat:
+# De cauda: `1n+tamU(t)` empilhava um quadro por byte e estourava a pilha em
+# 64 KiB. Era o último `def` fundo do caminho do hash.
+def tamUGo(xs: List<&2, U32>, acc: Nat) -> Nat:
   match xs:
     case Nil{}:
-      0n
+      acc
     case Con{h, t}:
-      1n+tamU(t)
+      tamUGo(t, (Nat.add(acc, 1n) : Nat))
+
+def tamU(xs: List<&2, U32>) -> Nat:
+  tamUGo(xs, 0n)
 
 def dropU(s: List<&2, U32>, n: Nat) -> List<&2, U32>:
   match s:
@@ -426,15 +431,25 @@ def enderecoHV(+bs: List<&2, U32>) -> Maybe<String>:
 
 # --- BYTES -> LISTA DE U32 -------------------------------------------------
 
-def bytesGo(cs: List<&2, Char>) -> List<&2, U32>:
+# Recursão DE CAUDA: consome a lista e acumula ao contrário, revertendo no fim.
+# A versão anterior (`h <> bytesGo(t)`) empilhava um quadro por caractere e
+# estourava a pilha com dezenas de milhares de bytes.
+def reverseU(xs: List<&2, U32>, acc: List<&2, U32>) -> List<&2, U32>:
+  match xs:
+    case Nil{}:
+      acc
+    case Con{h, t}:
+      reverseU(t, h <> acc)
+
+def bytesGo(cs: List<&2, Char>, acc: List<&2, U32>) -> List<&2, U32>:
   match cs:
     case Nil{}:
-      Nil{}
+      reverseU(acc, Nil{})
     case Con{h, t}:
-      Char.to_u32(h) <> bytesGo(t)
+      bytesGo(t, Char.to_u32(h) <> acc)
 
 def bytesDe(s: String) -> List<&2, U32>:
-  bytesGo(String.to_list(s))
+  bytesGo(String.to_list(s), Nil{})
 
 # --- O ENDEREÇO ------------------------------------------------------------
 
@@ -448,3 +463,8 @@ def passoEnd(m: Maybe<String>) -> String:
 
 def enderecoDe(s: String) -> String:
   passoEnd(enderecoHV(bytesDe(s)))
+
+# Endereço direto dos BYTES, sem passar por String. É o caminho para mídia:
+# `String.to_list` (da Base) é recursivo e fundo, e não serve para 64 KiB.
+def enderecoDeBytes(+bs: List<&2, U32>) -> String:
+  passoEnd(enderecoHV(bs))
