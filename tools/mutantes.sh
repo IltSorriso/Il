@@ -25,6 +25,7 @@ trap 'rm -rf "$S"' EXIT
 mkdir -p "$S/nucleo"
 cp LAWS.bend PROOF.bend "$S/"
 cp nucleo/*.bend "$S/nucleo/"
+cp -r nucleo/blake "$S/nucleo/"
 
 falhas=0
 

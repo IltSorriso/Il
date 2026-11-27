@@ -114,3 +114,21 @@ diferencial.** Concretamente:
 O nosso é independente e lento; o do `bend-collections` é rápido e **provado**;
 o do `turboblake` é rápido, paralelo e grande demais para o problema. Para o Il,
 vence o do meio — e o nosso vira o oráculo.
+
+---
+
+# DECISÃO (2026-11-27)
+
+A implementação própria foi **apagada**. `nucleo/blake3.bend` passou a ser uma
+fronteira fina sobre `nucleo/blake/` (o do bend-collections, MIT, commit
+`4a2821d`), com aviso em `TERCEIROS.md`.
+
+Verificação após a troca: **21/21** endereços do corpus e **8/8** vetores
+(incluindo a mídia de 64 KiB) continuam batendo. Um erro foi encontrado e
+corrigido no caminho: o BLAKE3 deles consome **4 bytes por palavra** — empacotar
+um byte por palavra dava digest errado em silêncio, e o corpus pegou.
+
+O nosso antigo virou o quê? Nada: foi apagado, por decisão sua. O oráculo
+diferencial passou a ser o corpus (21 endereços calculados por outra
+implementação, antes deste projeto existir) — que é evidência externa, não
+espelho.

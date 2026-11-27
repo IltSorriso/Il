@@ -128,7 +128,8 @@ combustível, `+` no pattern — estão em
 - [x] **Portão de reunião** (R12–R14) — ligado; válido passa, inválido dá
       `reuniao-quebrada` (3 testes). O motivo vazava do portão de conteúdo
       porque `comparaEndereco` era reusado entre eles
-- [x] **BLAKE3 em árvore** — 4 vetores (2, 3, 5 e 64 chunks), todos batendo
+- [x] **BLAKE3 vendorizado** (bend-collections, MIT, provado) — 6,7× mais rápido que a implementação própria, que foi **apagada**
+- [x] ~~BLAKE3 em árvore~~ — 4 vetores (2, 3, 5 e 64 chunks), todos batendo
 - [x] **Escala**: 64 KiB de bytes em **5 s**, digest correto. Eram dois `def`
       fundos (`bytesGo`, `tamU`); o caminho por `String` ainda não escala (a
       Base é recursiva), então mídia usa `enderecoDeBytes`
