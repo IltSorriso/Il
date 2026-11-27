@@ -41,6 +41,9 @@ verificar: provar ## provas + kernel provado em Lean
 mutantes: ## prova que as leis pegam erro (3 mutantes devem morrer)
 	@tools/mutantes.sh
 
+bench:
+	python3 tools/bench/medir.py
+
 tudo: testar verificar mutantes ## o portão completo (use antes de commitar)
 
 limpar: ## remove artefatos gerados
