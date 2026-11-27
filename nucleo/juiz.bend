@@ -334,10 +334,10 @@ def comparaEndereco(b: Bool) -> Portao:
     case False{}:
       Falhou{ConteudoForjado{}}
 
-def confereCorpo(+v: String, corpo: String) -> Portao:
-  comparaEndereco(String.eq(B.enderecoDe(corpo), v))
+def confereCorpo(+v: String, corpo: List<&2, U32>) -> Portao:
+  comparaEndereco(String.eq(B.enderecoDeBytes(corpo), v))
 
-def passoCorpoM(m: Maybe<String>, +v: String) -> Portao:
+def passoCorpoM(m: Maybe<List<&2, U32>>, +v: String) -> Portao:
   match m:
     case None{}:
       Falhou{ConteudoAusente{}}
@@ -388,12 +388,12 @@ def avaliaConteudo(tipo: String, +ls: List<&2, List<&2, Char>>,
 # Contribuição de uma parte = o conteúdo apontado pelo campo de conteúdo da
 # bolha que aquele endereço nomeia. Parte faltando: a reunião FALHA.
 
-def passoContribCorpo(m: Maybe<String>) -> Maybe<List<&2, U32>>:
+def passoContribCorpo(m: Maybe<List<&2, U32>>) -> Maybe<List<&2, U32>>:
   match m:
     case None{}:
       None{}
     case Some{corpo}:
-      Some{B.bytesDe(corpo)}
+      Some{corpo}
 
 def passoContribAddr(a: Maybe<List<&2, Char>>, +itens: List<&2, D.Item>) -> Maybe<List<&2, U32>>:
   match a:
@@ -421,12 +421,12 @@ def passoContribTipo(t: Maybe<List<&2, Char>>, +corpo: String,
 def analisaParte(+corpo: String, +itens: List<&2, D.Item>) -> Maybe<List<&2, U32>>:
   passoContribTipo(T.campo("tipo", T.linhas(corpo)), corpo, itens)
 
-def passoContribM(m: Maybe<String>, +itens: List<&2, D.Item>) -> Maybe<List<&2, U32>>:
+def passoContribM(m: Maybe<List<&2, U32>>, +itens: List<&2, D.Item>) -> Maybe<List<&2, U32>>:
   match m:
     case None{}:
       None{}
     case Some{corpo}:
-      analisaParte(corpo, itens)
+      analisaParte(D.textoDe(corpo), itens)
 
 def contribuicao(p: String, +itens: List<&2, D.Item>) -> Maybe<List<&2, U32>>:
   passoContribM(D.corpoDe(p, itens), itens)
@@ -539,12 +539,12 @@ def comparaTam(b: Bool) -> Portao:
     case False{}:
       Falhou{TamanhoDivergente{}}
 
-def passaCorpo(m: Maybe<String>, +ts: String) -> Portao:
+def passaCorpo(m: Maybe<List<&2, U32>>, +ts: String) -> Portao:
   match m:
     case None{}:
       NaoAvaliado{}
     case Some{corpo}:
-      comparaTam(String.eq(Nat.show(String.length(corpo)), ts))
+      comparaTam(String.eq(Nat.show(B.tamU(corpo)), ts))
 
 def comparaTamanho(addr: String, +ts: String, +itens: List<&2, D.Item>) -> Portao:
   passaCorpo(D.corpoDe(addr, itens), ts)

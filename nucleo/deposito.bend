@@ -8,8 +8,22 @@ import Base
 # partir dos bytes. Sem o corpo não há como saber se o objeto é o que diz ser.
 # ===========================================================================
 
+# `corpo` são BYTES, não texto: mídia (áudio, imagem, vídeo) não é UTF-8, e
+# guardá-la como String obrigaria a decodificar — o que destrói os bytes.
 type Item is Data:
-  I{endereco: String, tipo: String, corpo: String}
+  I{endereco: String, tipo: String, corpo: List<&2, U32>}
+
+# Vista de TEXTO do corpo, para os portões que precisam PARSEAR a bolha
+# (reunião e licença). Só se aplica a objetos que são bolhas.
+def paraChar(bs: List<&2, U32>) -> List<&2, Char>:
+  match bs:
+    case Nil{}:
+      Nil{}
+    case Con{h, t}:
+      Char.from_u32(h) <> paraChar(t)
+
+def textoDe(bs: List<&2, U32>) -> String:
+  String.from_list(paraChar(bs))
 
 type Deposito is Data:
   D{itens: List<&2, Item>}
@@ -65,7 +79,7 @@ def tipoDeItem(it: Item) -> Maybe<String>:
     case I{endereco, tipo, corpo}:
       Some{tipo}
 
-def corpoDeItem(it: Item) -> Maybe<String>:
+def corpoDeItem(it: Item) -> Maybe<List<&2, U32>>:
   match it:
     case I{endereco, tipo, corpo}:
       Some{corpo}
@@ -77,7 +91,7 @@ def passoItem(m: Maybe<Item>) -> Maybe<String>:
     case Some{it}:
       tipoDeItem(it)
 
-def passoCorpo(m: Maybe<Item>) -> Maybe<String>:
+def passoCorpo(m: Maybe<Item>) -> Maybe<List<&2, U32>>:
   match m:
     case None{}:
       None{}
@@ -89,5 +103,5 @@ def tipoDe(alvo: String, +itens: List<&2, Item>) -> Maybe<String>:
   passoItem(achaItem(alvo, itens))
 
 # O corpo do objeto com esse endereço, se existir.
-def corpoDe(alvo: String, +itens: List<&2, Item>) -> Maybe<String>:
+def corpoDe(alvo: String, +itens: List<&2, Item>) -> Maybe<List<&2, U32>>:
   passoCorpo(achaItem(alvo, itens))

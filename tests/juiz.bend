@@ -110,9 +110,9 @@ def END_CORPO() -> String:
   B.enderecoDe(CORPO())
 
 def ITENS() -> List<&2, Dep.Item>:
-  [ Dep.I{END_CORPO(), "texto", CORPO()},
-    Dep.I{CATALOGO(), "licenca", ""},
-    Dep.I{OUTRA_COISA(), "musica", ""} ]
+  [ Dep.I{END_CORPO(), "texto", B.bytesDe( CORPO()) },
+    Dep.I{CATALOGO(), "licenca", B.bytesDe( "") },
+    Dep.I{OUTRA_COISA(), "musica", B.bytesDe( "") } ]
 
 def MIDIA(tam: String, esp: String) -> String:
   "tipo: " ++ esp ++ "\nconteudo: " ++ END_CORPO() ++ "\nmime: video/mp4\ntamanho: " ++ tam ++ "\nlicenca: reservado\n"
@@ -137,14 +137,35 @@ def S2() -> String:
 # O portão de conteúdo vem ANTES da reunião (R22): a `letra` tem de existir
 # como objeto, senão o motivo é `conteudo-ausente`, não `reuniao-quebrada`.
 def DEP_REUNIAO() -> List<&2, Dep.Item>:
-  [ Dep.I{B.enderecoDe(P1()), "texto", P1()},
-    Dep.I{B.enderecoDe(P2()), "texto", P2()},
-    Dep.I{B.enderecoDe(P1() ++ P2()), "texto", P1() ++ P2()},
-    Dep.I{B.enderecoDe(S1()), "secao", S1()},
-    Dep.I{B.enderecoDe(S2()), "secao", S2()} ]
+  [ Dep.I{B.enderecoDe(P1()), "texto", B.bytesDe( P1()) },
+    Dep.I{B.enderecoDe(P2()), "texto", B.bytesDe( P2()) },
+    Dep.I{B.enderecoDe(P1() ++ P2()), "texto", B.bytesDe( P1() ++ P2()) },
+    Dep.I{B.enderecoDe(S1()), "secao", B.bytesDe( S1()) },
+    Dep.I{B.enderecoDe(S2()), "secao", B.bytesDe( S2()) } ]
 
 def OBRA(partes: String, letra: String) -> String:
   "tipo: obra\ntitulo: t\nautor: a\nletra: " ++ letra ++ "\npartes: " ++ partes ++ "\nlicenca: reservado\n"
+
+# --- a mídia REAL do corpus (64 KiB, bytes 0..255) -------------------------
+#
+# Só é possível porque o depósito guarda BYTES. O endereço é o do arquivo do
+# corpus, e `tamanho` confere.
+
+def ciclo(n: Nat, +i: Nat, acc: List<&2, U32>) -> List<&2, U32>:
+  match n:
+    case 0n:
+      B.reverseU(acc, Nil{})
+    case 1n+p:
+      ciclo(p, (Nat.add(i, 1n) : Nat), U32.from_nat(Nat.mod(i, 256n)) <> acc)
+
+def MIDIA_ADDR() -> String:
+  "blake3:f16c9f867cc5384c7329aa4481eba6518c50ab21bf8a615e26bad55e57569b2c"
+
+def MIDIA_REAL() -> String:
+  "tipo: midia\nconteudo: " ++ MIDIA_ADDR() ++ "\nmime: video/mp4\ntamanho: 65536\nlicenca: reservado\n"
+
+def DEP_MIDIA() -> List<&2, Dep.Item>:
+  [ Dep.I{MIDIA_ADDR(), "midia", ciclo(65536n, 0n, Nil{})} ]
 
 def main() -> IO(Unit):
   do IO<Unit>:
@@ -178,6 +199,10 @@ def main() -> IO(Unit):
     confere("falta uma parte",
       mostraV(J.conferir(OBRA(B.enderecoDe(S1()), B.enderecoDe(P1() ++ P2())),
                          DEP_REUNIAO())), "reuniao-quebrada")
+
+    IO.print("— mídia REAL de 64 KiB (26/22? não: o corpus inteiro) —")
+    confere("mídia do corpus passa",
+      mostraV(J.conferir(MIDIA_REAL(), DEP_MIDIA())), "ok")
 
     IO.print("— mídia: tamanho (R15) —")
     confere("tamanho certo",  mostraV(J.conferir(MIDIA("3", "midia"), ITENS())), "ok")

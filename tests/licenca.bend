@@ -1,6 +1,7 @@
 import Base
 import ../nucleo/juiz.bend as J
 import ../nucleo/deposito.bend as D
+import ../nucleo/blake3.bend as B
 import ../spec/licenca.bend as S
 import ../spec/ponte.bend as P
 
@@ -42,16 +43,16 @@ def VAZIO() -> List<&2, D.Item>:
   Nil{}
 
 def SO_CAT() -> List<&2, D.Item>:
-  [ D.I{CAT(), "licenca", ""} ]
+  [ D.I{CAT(), "licenca", B.bytesDe( "") } ]
 
 def SO_MUS() -> List<&2, D.Item>:
-  [ D.I{MUS(), "musica", ""} ]
+  [ D.I{MUS(), "musica", B.bytesDe( "") } ]
 
 def AMBOS() -> List<&2, D.Item>:
-  [ D.I{CAT(), "licenca", ""}, D.I{MUS(), "musica", ""} ]
+  [ D.I{CAT(), "licenca", B.bytesDe( "") }, D.I{MUS(), "musica", B.bytesDe( "") } ]
 
 def DOIS_IGUAIS() -> List<&2, D.Item>:
-  [ D.I{CAT(), "licenca", ""}, D.I{CAT(), "licenca", ""} ]
+  [ D.I{CAT(), "licenca", B.bytesDe( "") }, D.I{CAT(), "licenca", B.bytesDe( "") } ]
 
 def main() -> IO(Unit):
   do IO<Unit>:
