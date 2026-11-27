@@ -29,6 +29,8 @@ testar: ## testes do núcleo, em Bend
 	$(BEND) tests/endereco.bend
 	@echo
 	$(BEND) tests/corpus.bend
+	@echo
+	$(BEND) tests/corpus-juiz.bend
 
 provar: ## portão de provas (LAWS -> PROOF)
 	$(BEND) PROOF.bend
