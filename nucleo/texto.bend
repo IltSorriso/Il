@@ -203,3 +203,42 @@ def main() -> IO(Unit):
     IO.print("conteudo = " ++ mostra(valor("conteudo")))
     IO.print("licenca  = " ++ mostra(valor("licenca")))
     IO.print("ausente  = " ++ mostra(valor("nao-existe")))
+
+# --- separar por vírgula ---------------------------------------------------
+#
+# Mesma máquina de estado de `linhas`, mas o separador é ','. Serve às listas
+# de endereços (`partes`, `campos`, `especies`).
+
+type Sep is Data:
+  S{cs: List<&2, Char>, atual: List<&2, Char>, acc: List<&2, List<&2, Char>>}
+
+def passoSep(b: Bool, h: Char, t: List<&2, Char>, atual: List<&2, Char>,
+             acc: List<&2, List<&2, Char>>) -> Sep:
+  match b:
+    case True{}:
+      S{t, Nil{}, atual <> acc}
+    case False{}:
+      S{t, h <> atual, acc}
+
+def fechaSep(atual: List<&2, Char>, acc: List<&2, List<&2, Char>>) -> List<&2, List<&2, Char>>:
+  match atual:
+    case Nil{}:
+      revLinhas(acc)
+    case Con{h, t}:
+      revLinhas((h <> t) <> acc)
+
+def lacoSep(n: Nat, x: Sep) -> List<&2, List<&2, Char>>:
+  match n:
+    case 0n:
+      Nil{}
+    case 1n+p:
+      match x:
+        case S{cs, atual, acc}:
+          match cs:
+            case Nil{}:
+              fechaSep(atual, acc)
+            case Con{+h, t}:
+              lacoSep(p, passoSep(Char.is_eq(h, ','), h, t, atual, acc))
+
+def separa(+s: String) -> List<&2, List<&2, Char>>:
+  lacoSep((String.length(s) + 1n : Nat), S{String.to_list(s), Nil{}, Nil{}})

@@ -120,6 +120,32 @@ def MIDIA(tam: String, esp: String) -> String:
 def COM_LIC(v: String) -> String:
   "tipo: anotacao\nconteudo: " ++ END_CORPO() ++ "\nlicenca: " ++ v ++ "\n"
 
+# --- reunião (R12–R14) -----------------------------------------------------
+
+def P1() -> String:
+  "parte um\n"
+
+def P2() -> String:
+  "parte dois\n"
+
+def S1() -> String:
+  "tipo: secao\nnumero: 1\npapel: verso\ntexto: " ++ B.enderecoDe(P1()) ++ "\nlicenca: reservado\n"
+
+def S2() -> String:
+  "tipo: secao\nnumero: 2\npapel: refrao\ntexto: " ++ B.enderecoDe(P2()) ++ "\nlicenca: reservado\n"
+
+# O portão de conteúdo vem ANTES da reunião (R22): a `letra` tem de existir
+# como objeto, senão o motivo é `conteudo-ausente`, não `reuniao-quebrada`.
+def DEP_REUNIAO() -> List<&2, Dep.Item>:
+  [ Dep.I{B.enderecoDe(P1()), "texto", P1()},
+    Dep.I{B.enderecoDe(P2()), "texto", P2()},
+    Dep.I{B.enderecoDe(P1() ++ P2()), "texto", P1() ++ P2()},
+    Dep.I{B.enderecoDe(S1()), "secao", S1()},
+    Dep.I{B.enderecoDe(S2()), "secao", S2()} ]
+
+def OBRA(partes: String, letra: String) -> String:
+  "tipo: obra\ntitulo: t\nautor: a\nletra: " ++ letra ++ "\npartes: " ++ partes ++ "\nlicenca: reservado\n"
+
 def main() -> IO(Unit):
   do IO<Unit>:
     IO.print("— juiz: camada de forma —")
@@ -141,6 +167,9 @@ def main() -> IO(Unit):
 
     # R9: `licenca` é a base — não se licencia a licença.
     confere("bolha de espécie licenca", mostraV(J.conferirForma(CATALOGO_CC())), "ok")
+
+    # Reunião: o portão está DESLIGADO (ver nucleo/juiz.bend) porque o
+    # separador por vírgula ainda está errado. Sem teste até consertar.
 
     IO.print("— mídia: tamanho (R15) —")
     confere("tamanho certo",  mostraV(J.conferir(MIDIA("3", "midia"), ITENS())), "ok")

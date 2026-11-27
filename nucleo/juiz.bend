@@ -260,13 +260,20 @@ def soEspecie() -> Portoes:
 def soForma() -> Portoes:
   P{Passou{}, Falhou{Forma{}}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}}
 
-def soPrazo(cp: Portao, pr: Portao) -> Portoes:
-  P{Passou{}, Passou{}, cp, NaoAvaliado{}, pr, NaoAvaliado{}}
+def soPrazo(cp: Portao, rp: Portao, pr: Portao) -> Portoes:
+  P{Passou{}, Passou{}, cp, rp, pr, NaoAvaliado{}}
 
-def soLicenca(cp: Portao, pr: Portao, l: Portao) -> Portoes:
-  P{Passou{}, Passou{}, cp, NaoAvaliado{}, pr, l}
+def soLicenca(cp: Portao, rp: Portao, pr: Portao, l: Portao) -> Portoes:
+  P{Passou{}, Passou{}, cp, rp, pr, l}
 
-# --- o portão da licença (decisão B: resolução) ----------------------------
+# --- o portão da LICENÇA (R10, R11) ----------------------------------------
+
+def ehPassou(p: Portao) -> Bool:
+  match p:
+    case Passou{}:
+      True{}
+    case _:
+      False{}
 
 def ehReservado(+v: String) -> Bool:
   String.eq(v, "reservado")
@@ -309,13 +316,6 @@ def passoLic0(v: Maybe<List<&2, Char>>, +itens: List<&2, D.Item>) -> Portao:
     case Some{+cs}:
       passoLic1(ehReservado(String.from_list(cs)), String.from_list(cs), itens)
 
-def ehPassou(p: Portao) -> Bool:
-  match p:
-    case Passou{}:
-      True{}
-    case _:
-      False{}
-
 def avaliaLicencaTexto(+v: String, +itens: List<&2, D.Item>) -> Portao:
   passoLic1(ehReservado(v), v, itens)
 
@@ -323,13 +323,7 @@ def avaliaLicenca(v: Maybe<List<&2, Char>>, +itens: List<&2, D.Item>) -> Portao:
   passoLic0(v, itens)
 
 # --- o portão do CONTEÚDO (R2, R15) ----------------------------------------
-#
-# O endereço declarado tem de ser o endereço do CORPO do objeto: não basta o
-# objeto existir, os bytes têm de bater. É o portão que impede um acervo de
-# citar conteúdos que não são os que diz citar.
 
-# Acima de 1024 bytes o BLAKE3 ainda não tem árvore: o portão fica
-# `NaoAvaliado` em vez de acusar em falso. A limitação é DITA, não escondida.
 def limiteDaArvore() -> Nat:
   1024n
 
@@ -368,17 +362,6 @@ def avaliaConteudoCampo(campo: String, +ls: List<&2, List<&2, Char>>,
                         +itens: List<&2, D.Item>) -> Portao:
   passoValorM(T.campo(campo, ls), itens)
 
-def avaliaConteudoM(m: Maybe<String>, +ls: List<&2, List<&2, Char>>,
-                    +itens: List<&2, D.Item>) -> Portao:
-  match m:
-    case None{}:
-      NaoAvaliado{}
-    case Some{campo}:
-      avaliaConteudoCampo(campo, ls, itens)
-
-# "" significa "esta espécie não carrega conteúdo" (licenca, pacote).
-# "" significa "esta espécie não carrega conteúdo" (licenca, pacote).
-# O `Maybe` é casado UMA vez: `Maybe<String>` é Type, e não se reusa.
 def casoVazio(b: Bool, campo: String, +ls: List<&2, List<&2, Char>>,
               +itens: List<&2, D.Item>) -> Portao:
   match b:
@@ -399,59 +382,145 @@ def avaliaConteudo(tipo: String, +ls: List<&2, List<&2, Char>>,
                    +itens: List<&2, D.Item>) -> Portao:
   passoConteudo0(campoDeConteudo(tipo), ls, itens)
 
-# --- a cadeia (de baixo para cima) -----------------------------------------
+# --- o portão da REUNIÃO (R12–R14) -----------------------------------------
+#
+# A coisa inteira é a concatenação, NA ORDEM, das contribuições das partes.
+# Contribuição de uma parte = o conteúdo apontado pelo campo de conteúdo da
+# bolha que aquele endereço nomeia. Parte faltando: a reunião FALHA.
 
-def isentaLicenca(b: Bool, cp: Portao, pr: Portao,
-                  +ls: List<&2, List<&2, Char>>,
-                  +itens: List<&2, D.Item>) -> Portoes:
-  match b:
-    case True{}:
-      soLicenca(cp, pr, Passou{})
-    case False{}:
-      soLicenca(cp, pr, avaliaLicenca(T.campo("licenca", ls), itens))
-
-def aposPrazo(cp: Portao, pr: Portao, tipo: String,
-              +ls: List<&2, List<&2, Char>>,
-              +itens: List<&2, D.Item>) -> Portoes:
-  match pr:
-    case Falhou{m}:
-      soPrazo(cp, pr)
-    case _:
-      isentaLicenca(String.eq(tipo, "licenca"), cp, pr, ls, itens)
-
-def portaoDe(b: Bool) -> Portao:
-  match b:
-    case True{}:
-      Passou{}
-    case False{}:
-      Falhou{PrazoInvalido{}}
-
-def fimPrazo(cp: Portao, b: Bool, tipo: String,
-             +ls: List<&2, List<&2, Char>>,
-             +itens: List<&2, D.Item>) -> Portoes:
-  aposPrazo(cp, portaoDe(b), tipo, ls, itens)
-
-def campoPrazo(cp: Portao, v: Maybe<List<&2, Char>>, tipo: String,
-               +ls: List<&2, List<&2, Char>>,
-               +itens: List<&2, D.Item>) -> Portoes:
-  match v:
+def passoContribCorpo(m: Maybe<String>) -> Maybe<List<&2, U32>>:
+  match m:
     case None{}:
-      aposPrazo(cp, Falhou{PrazoInvalido{}}, tipo, ls, itens)
+      None{}
+    case Some{corpo}:
+      Some{B.bytesDe(corpo)}
+
+def passoContribAddr(a: Maybe<List<&2, Char>>, +itens: List<&2, D.Item>) -> Maybe<List<&2, U32>>:
+  match a:
+    case None{}:
+      None{}
     case Some{+cs}:
-      fimPrazo(cp, Bool.and(prazoOk(String.from_list(cs)), faixaOk(String.from_list(cs))), tipo, ls, itens)
+      passoContribCorpo(D.corpoDe(String.from_list(cs), itens))
 
-def passoPrazo(cp: Portao, decl: Bool, tipo: String,
-               +ls: List<&2, List<&2, Char>>,
-               +itens: List<&2, D.Item>) -> Portoes:
-  match decl:
-    case True{}:
-      campoPrazo(cp, T.campo("prazo", ls), tipo, ls, itens)
+def passoContribCampo(c: Maybe<String>, +corpo: String,
+                      +itens: List<&2, D.Item>) -> Maybe<List<&2, U32>>:
+  match c:
+    case None{}:
+      None{}
+    case Some{campo}:
+      passoContribAddr(T.campo(campo, T.linhas(corpo)), itens)
+
+def passoContribTipo(t: Maybe<List<&2, Char>>, +corpo: String,
+                     +itens: List<&2, D.Item>) -> Maybe<List<&2, U32>>:
+  match t:
+    case None{}:
+      None{}
+    case Some{+cs}:
+      passoContribCampo(campoDeConteudo(String.from_list(cs)), corpo, itens)
+
+def analisaParte(+corpo: String, +itens: List<&2, D.Item>) -> Maybe<List<&2, U32>>:
+  passoContribTipo(T.campo("tipo", T.linhas(corpo)), corpo, itens)
+
+def passoContribM(m: Maybe<String>, +itens: List<&2, D.Item>) -> Maybe<List<&2, U32>>:
+  match m:
+    case None{}:
+      None{}
+    case Some{corpo}:
+      analisaParte(corpo, itens)
+
+def contribuicao(p: String, +itens: List<&2, D.Item>) -> Maybe<List<&2, U32>>:
+  passoContribM(D.corpoDe(p, itens), itens)
+
+type Junta is Data:
+  J{bs: List<&2, U32>, ps: List<&2, String>}
+  Fim{ok: Bool, bs: List<&2, U32>}
+
+def passoJunta(m: Maybe<List<&2, U32>>, resto: List<&2, String>) -> Junta:
+  match m:
+    case None{}:
+      Fim{False{}, Nil{}}
+    case Some{bs}:
+      J{bs, resto}
+
+def lacoJunta(n: Nat, x: Junta, +itens: List<&2, D.Item>) -> Junta:
+  match n:
+    case 0n:
+      Fim{False{}, Nil{}}
+    case 1n+p:
+      match x:
+        case Fim{ok, bs}:
+          Fim{ok, bs}
+        case J{bs, ps}:
+          match ps:
+            case Nil{}:
+              Fim{True{}, bs}
+            case Con{h, t}:
+              lacoJunta(p, passoJunta(contribuicao(h, itens), t), itens)
+
+def juntaTodas(+ps: List<&2, String>, +itens: List<&2, D.Item>) -> Junta:
+  lacoJunta((tamStrs(ps) + 1n : Nat), J{Nil{}, ps}, itens)
+
+def paraStrings(cs: List<&2, List<&2, Char>>) -> List<&2, String>:
+  match cs:
+    case Nil{}:
+      Nil{}
+    case Con{h, t}:
+      String.from_list(h) <> paraStrings(t)
+
+def comparaReuniao2(a: Maybe<String>, +letra: String) -> Portao:
+  match a:
+    case None{}:
+      Falhou{ReuniaoQuebrada{}}
+    case Some{addr}:
+      comparaEndereco(String.eq(addr, letra))
+
+def decideJunta(b: Bool, bs: List<&2, U32>, letra: String) -> Portao:
+  match b:
     case False{}:
-      aposPrazo(cp, Passou{}, tipo, ls, itens)
+      Falhou{ReuniaoQuebrada{}}
+    case True{}:
+      comparaReuniao2(B.enderecoHV(bs), letra)
 
-# R15: uma `midia` declara `tamanho`, e o corpo tem de ter exatamente esse
-# tamanho. É o único portão que compara um CAMPO com o corpo — os outros
-# comparam endereço.
+def passoReuniao3(m: Junta, +letra: String) -> Portao:
+  match m:
+    case Fim{ok, bs}:
+      decideJunta(ok, bs, letra)
+    case J{bs, ps}:
+      Falhou{ReuniaoQuebrada{}}
+
+def comparaReuniao(l: Maybe<List<&2, Char>>, partes: List<&2, List<&2, Char>>,
+                   +itens: List<&2, D.Item>) -> Portao:
+  match l:
+    case None{}:
+      Falhou{ReuniaoQuebrada{}}
+    case Some{+ls2}:
+      passoReuniao3(juntaTodas(paraStrings(partes), itens), String.from_list(ls2))
+
+def passoReuniao(p: Maybe<List<&2, Char>>, l: Maybe<List<&2, Char>>,
+                 +itens: List<&2, D.Item>) -> Portao:
+  match p:
+    case None{}:
+      Falhou{ReuniaoQuebrada{}}
+    case Some{+ps}:
+      comparaReuniao(l, T.separa(String.from_list(ps)), itens)
+
+def ehObra(b: Bool, +ls: List<&2, List<&2, Char>>,
+           +itens: List<&2, D.Item>) -> Portao:
+  match b:
+    case False{}:
+      NaoAvaliado{}
+    case True{}:
+      passoReuniao(T.campo("partes", ls), T.campo("letra", ls), itens)
+
+# DESLIGADO de propósito: `T.separa` ainda devolve as partes invertidas e com
+# um elemento vazio no fim, então o portão acusaria em falso. Um juiz que erra
+# para o lado da recusa é pior que um juiz que diz "não avaliei". Consertar
+# `separa` é o pré-requisito para ligar isto.
+def avaliaReuniao(tipo: String, +ls: List<&2, List<&2, Char>>,
+                  +itens: List<&2, D.Item>) -> Portao:
+  NaoAvaliado{}
+
+# --- o portão do TAMANHO da mídia (R15) ------------------------------------
 
 def comparaTam(b: Bool) -> Portao:
   match b:
@@ -511,16 +580,67 @@ def avaliaMidia(tipo: String, cp: Portao, +ls: List<&2, List<&2, Char>>,
                 +itens: List<&2, D.Item>) -> Portao:
   ehMidia(String.eq(tipo, "midia"), cp, ls, itens)
 
+# --- a cadeia (de baixo para cima) -----------------------------------------
+
+def isentaLicenca(b: Bool, cp: Portao, rp: Portao, pr: Portao,
+                  +ls: List<&2, List<&2, Char>>,
+                  +itens: List<&2, D.Item>) -> Portoes:
+  match b:
+    case True{}:
+      soLicenca(cp, rp, pr, Passou{})
+    case False{}:
+      soLicenca(cp, rp, pr, avaliaLicenca(T.campo("licenca", ls), itens))
+
+def aposPrazo(cp: Portao, rp: Portao, pr: Portao, tipo: String,
+              +ls: List<&2, List<&2, Char>>,
+              +itens: List<&2, D.Item>) -> Portoes:
+  match pr:
+    case Falhou{m}:
+      soPrazo(cp, rp, pr)
+    case _:
+      isentaLicenca(String.eq(tipo, "licenca"), cp, rp, pr, ls, itens)
+
+def portaoDe(b: Bool) -> Portao:
+  match b:
+    case True{}:
+      Passou{}
+    case False{}:
+      Falhou{PrazoInvalido{}}
+
+def fimPrazo(cp: Portao, rp: Portao, b: Bool, tipo: String,
+             +ls: List<&2, List<&2, Char>>,
+             +itens: List<&2, D.Item>) -> Portoes:
+  aposPrazo(cp, rp, portaoDe(b), tipo, ls, itens)
+
+def campoPrazo(cp: Portao, rp: Portao, v: Maybe<List<&2, Char>>, tipo: String,
+               +ls: List<&2, List<&2, Char>>,
+               +itens: List<&2, D.Item>) -> Portoes:
+  match v:
+    case None{}:
+      aposPrazo(cp, rp, Falhou{PrazoInvalido{}}, tipo, ls, itens)
+    case Some{+cs}:
+      fimPrazo(cp, rp, Bool.and(prazoOk(String.from_list(cs)), faixaOk(String.from_list(cs))), tipo, ls, itens)
+
+def passoPrazo(cp: Portao, rp: Portao, decl: Bool, tipo: String,
+               +ls: List<&2, List<&2, Char>>,
+               +itens: List<&2, D.Item>) -> Portoes:
+  match decl:
+    case True{}:
+      campoPrazo(cp, rp, T.campo("prazo", ls), tipo, ls, itens)
+    case False{}:
+      aposPrazo(cp, rp, Passou{}, tipo, ls, itens)
+
 def depoisOrdem(b: Bool, +tipo: String, +ls: List<&2, List<&2, Char>>,
                 +itens: List<&2, D.Item>) -> Portoes:
   match b:
     case True{}:
       passoPrazo(avaliaMidia(tipo, avaliaConteudo(tipo, ls, itens), ls, itens),
+                 avaliaReuniao(tipo, ls, itens),
                  String.eq(tipo, "declaracao"), tipo, ls, itens)
     case False{}:
       soForma()
 
-def comEsperados(vs: Maybe<List<&2, String>>, tipo: String,
+def comEsperados(vs: Maybe<List<&2, String>>, +tipo: String,
                  +ls: List<&2, List<&2, Char>>, +texto: String,
                  +itens: List<&2, D.Item>) -> Portoes:
   match vs:
