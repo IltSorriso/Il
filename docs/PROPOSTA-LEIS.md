@@ -259,3 +259,56 @@ compara; o diferencial roda 10 casos, incluindo depósito com endereço duplicad
 provar exige caso sobre `String.eq(...)`, que é valor computado, e indução sobre
 a contagem. O caminho é provar uma **lei parametrizada pelos booleanos** e
 instanciá-la; está registrado como o próximo trabalho, não como feito.
+
+---
+
+# LEI 3 (`Ok` ⇒ canônico) — estado e obstáculo
+
+## A formulação, exata
+
+```
+Ok(conferir(texto, itens))  ⇒  canônico(texto)
+```
+
+onde `canônico(texto)` significa: `serial(campos(texto), texto)` — a
+reconstrução pela tabela de espécies devolve o texto original. É o que
+`confereOrdem` verifica em tempo de execução; a lei diz que o juiz **não pode
+dizer Ok** sobre um texto que não é canônico.
+
+## Por que ainda não está provada
+
+A lei exige provar o **parser**, e três peças dele não são hoje demonstráveis em
+Bend sem trabalho de base:
+
+1. **`linhas`** — máquina de estado com combustível. Provar que ela decompõe
+   qualquer texto em linhas exige indução sobre o combustível *e* sobre a lista
+   de caracteres simultaneamente; não há lema pronto para isso.
+2. **`campo`** — casa prefixo e devolve `Maybe`. Provar que acha o campo certo
+   e **só ele** exige provar que dois prefixos distintos nunca casam a mesma
+   linha — verdadeiro, mas não demonstrável sem uma teoria de `String.eq`.
+3. **`confereOrdem`** — compara a reconstrução com o original. Provar que
+   `True` implica unicidade de decomposição é o coração da lei.
+
+## O que já está provado, e é o que dá para provar
+
+| Lei | O que garante |
+|---|---|
+| 8 | um portão que falhou derruba o veredito, quaisquer que sejam os outros |
+| 6, 7 | o portão de licença aceita `reservado` e recusa não-endereço |
+| 1 | a reunião conserva o comprimento |
+
+Juntas, elas dizem: **o veredito não ignora falhas** e **as comparações de
+licença se comportam**. Não dizem: **o que passou é canônico** — que é
+exatamente a Lei 3.
+
+## O caminho
+
+A Lei 3 não é um lema esquecido; é a prova de que o juiz é *sound*. Fechá-la
+exige, em ordem:
+
+1. um lema de decomposição única para `linhas` (indução dupla);
+2. um lema de casamento de prefixo para `campo` (contrapositiva sobre `String.eq`);
+3. a composição em `confereOrdem`.
+
+É o único item do projeto que continua sendo **trabalho de prova**, não de
+engenharia — e a razão de o projeto existir.

@@ -68,3 +68,8 @@ def Laws.licenca_reservado_aprova(itens):
 # PROVA da LEI 7 — `passoLic2(False, …)` devolve `Falhou{LicencaAusente}`.
 def Laws.licenca_nao_endereco_falha(v, itens):
   {==}
+
+# PROVA da LEI 8 — `ehFalhou(Falhou{…})` é `True`, e `Bool.or(True, _)` é `True`,
+# então a cadeia inteira fecha em `False` sem precisar olhar os outros portões.
+def Laws.portao_falho_reprova(t, e, c, r, z, l):
+  {==}

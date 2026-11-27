@@ -63,3 +63,15 @@ law licenca_nao_endereco_falha:
   for +v: String
   for +itens: List<&2, Dep.Item>
   {J.ehPassou(J.passoLic2(False{}, v, itens)) == False{} : Bool}
+
+# LEI 8 (veredito) — um portão que FALHOU derruba o veredito, sejam quais
+# forem os outros cinco. Parametrizada pelos cinco portões restantes e pelo
+# motivo: é a garantia de que `passou` não "esquece" uma falha.
+law portao_falho_reprova:
+  for t: J.Motivo
+  for e: J.Portao
+  for c: J.Portao
+  for r: J.Portao
+  for z: J.Portao
+  for l: J.Portao
+  {J.passou(J.P{J.Falhou{t}, e, c, r, z, l}) == False{} : Bool}
