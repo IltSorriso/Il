@@ -101,3 +101,47 @@ teste. Quando existir, será o **menos** relevante dos quatro: ler 10 GB a
 1. `make bench` — a tabela acima.
 2. Se o número de 16 KiB **subir**, houve regressão de constante.
 3. Se o pico de RSS crescer mais que ~230× a entrada, houve regressão de cópia.
+
+---
+
+# Depois da troca do BLAKE3 (2026-11-27)
+
+O núcleo passou a usar o BLAKE3 do bend-collections (vendorizado). Medição refeita:
+
+| caso | antes (próprio) | depois (vendorizado) | variação |
+|---|---|---|---|
+| 16 KiB | 0,70 s | 0,60 s | −14% |
+| 64 KiB | 1,73 s | 1,00 s | −42% |
+| 256 KiB | 5,99 s | 5,08 s | −15% |
+| juiz: 14 bolhas | 1,46 s | 1,44 s | ~0 |
+
+**O ganho de 6,7× NÃO chegou ao fim do pipeline.** O BLAKE3 deles, sozinho, faz
+os 256 KiB em 0,888 s (medido por eles, `BENCH_MS`). O nosso caminho leva
+5,08 s. A diferença — ~4,2 s — é a **conversão**:
+
+```
+List<U32> (bytes do depósito)
+  → empacota      (4 bytes por palavra)      → List<U32>
+  → paraArray     (65536 × Array.set)        → Array<U32>
+  → blake3                                   → 8 palavras
+```
+
+`Array.set` é O(log n) numa árvore persistente; 65 536 escritas × 16 níveis são
+~1 milhão de nós reconstruídos por objeto.
+
+## A lição
+
+O ganho de velocidade de um algoritmo só aparece se **o dado já chega na forma
+que ele consome**. Hoje o depósito guarda `List<U32>` — e `Item` é `Data`, então
+não pode guardar `Array<U32>` (que é `Type`). Para realizar o 6,7× seria preciso:
+
+1. **ler do disco direto para `Array`** (é o caminho do turboblake), ou
+2. **guardar o endereço e reler sob demanda**, ou
+3. aceitar a conversão — que é irrelevante para bolhas (103 ms/bolha) e só dói
+   em mídia.
+
+## Ressalva sobre o método
+
+As medições abaixo de 16 KiB são instáveis nesta máquina (1 KiB saiu **mais
+lento** que 16 KiB). O `medir.py` usa o mínimo de 3; para os casos pequenos
+seriam necessárias mais repetições. As conclusões acima usam só 16 KiB+.
