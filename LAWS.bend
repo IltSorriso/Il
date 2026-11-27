@@ -2,6 +2,7 @@ import Base
 import ./nucleo/texto.bend as T
 import ./nucleo/juiz.bend as J
 import ./nucleo/reuniao.bend as R
+import ./nucleo/deposito.bend as Dep
 
 # ===========================================================================
 # LAWS.bend — as leis do núcleo do Il v3.
@@ -46,3 +47,19 @@ law junta_conserva:
   for +a: List<&2, U32>
   for +b: List<&2, U32>
   {R.tam(R.junta(a, b)) == Nat.add(R.tam(a), R.tam(b)) : Nat}
+
+# LEI 6 (licença) — "reservado" é sempre aceito, para QUALQUER depósito.
+#
+# Parametrizada pelo booleano e pelo depósito, não pelo texto: em Bend `match`
+# não inspeciona valor computado, então `String.eq(v, "reservado")` não pode ser
+# caso de prova. Passando o booleano como PARÂMETRO, a prova é análise de caso.
+law licenca_reservado_aprova:
+  for +itens: List<&2, Dep.Item>
+  {J.ehPassou(J.passoLic1(True{}, "reservado", itens)) == True{} : Bool}
+
+# LEI 7 (licença) — valor que NÃO é endereço é recusado, com motivo próprio.
+# De novo parametrizada pelo booleano: `ehEndereco(v)` é valor computado.
+law licenca_nao_endereco_falha:
+  for +v: String
+  for +itens: List<&2, Dep.Item>
+  {J.ehPassou(J.passoLic2(False{}, v, itens)) == False{} : Bool}

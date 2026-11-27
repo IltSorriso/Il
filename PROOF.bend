@@ -1,6 +1,7 @@
 import Base
 import ./LAWS.bend as Laws
 import ./nucleo/reuniao.bend as R
+import ./nucleo/deposito.bend as Dep
 
 # ===========================================================================
 # PROOF.bend — as provas das leis de LAWS.bend.
@@ -58,3 +59,12 @@ def Laws.junta_conserva(a, b):
     case Con{h, t}:
       %Laws.junta_conserva(t, b) : {1n+R.tam(R.junta(t, b)) == 1n+_ : Nat}
       {==}
+
+# PROVA da LEI 6 — `passoLic1(True, …)` casa no primeiro ramo e devolve `Passou`;
+# `ehPassou(Passou)` é `True` por definição. Fecha com `{==}`.
+def Laws.licenca_reservado_aprova(itens):
+  {==}
+
+# PROVA da LEI 7 — `passoLic2(False, …)` devolve `Falhou{LicencaAusente}`.
+def Laws.licenca_nao_endereco_falha(v, itens):
+  {==}

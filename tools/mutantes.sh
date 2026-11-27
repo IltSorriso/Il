@@ -12,6 +12,8 @@
 #   M2  valorDe tira 3 caracteres em vez de 2          → mata vetor_valida
 #   M3  o campo `tipo` é lido como `tip`               → mata vetor_sem_tipo
 #   M4  junta descarta a cabeça de a                   → mata junta_conserva
+#   M5  passoLic1(True) devolve Falhou                 → mata licenca_reservado_aprova
+#   M6  passoLic2(False) devolve Passou                → mata licenca_nao_endereco_falha
 # ---------------------------------------------------------------------------
 set -eu
 cd "$(dirname "$0")/.."
@@ -75,7 +77,37 @@ assert antigo in t, "ancora do M4 nao encontrada"
 p.write_text(t.replace(antigo, novo))
 PY
 
-for M in M1 M2 M3 M4; do
+gerar M5 <<'PY'
+import pathlib
+p = pathlib.Path("nucleo/juiz.bend"); t = p.read_text()
+antigo = """def passoLic1(b: Bool, +v: String, +itens: List<&2, D.Item>) -> Portao:
+  match b:
+    case True{}:
+      Passou{}"""
+novo = """def passoLic1(b: Bool, +v: String, +itens: List<&2, D.Item>) -> Portao:
+  match b:
+    case True{}:
+      Falhou{LicencaAusente{}}"""
+assert antigo in t, "ancora do M5 nao encontrada"
+p.write_text(t.replace(antigo, novo))
+PY
+
+gerar M6 <<'PY'
+import pathlib
+p = pathlib.Path("nucleo/juiz.bend"); t = p.read_text()
+antigo = """    case False{}:
+      Falhou{LicencaAusente{}}
+
+def passoLic1"""
+novo = """    case False{}:
+      Passou{}
+
+def passoLic1"""
+assert antigo in t, "ancora do M6 nao encontrada"
+p.write_text(t.replace(antigo, novo))
+PY
+
+for M in M1 M2 M3 M4 M5 M6; do
   cp "$(pwd)/nucleo/texto.bend" "$S/nucleo/texto.bend"
   cp "$(pwd)/nucleo/juiz.bend" "$S/nucleo/juiz.bend"
   cp "$(pwd)/nucleo/reuniao.bend" "$S/nucleo/reuniao.bend"
@@ -92,4 +124,4 @@ if [ "$falhas" -ne 0 ]; then
   echo "MUTAÇÃO FALHOU — $falhas lei(s) não pegaram o erro." >&2
   exit 1
 fi
-echo "MUTAÇÃO OK — 4 de 4 mortos: as leis são falsificáveis."
+echo "MUTAÇÃO OK — 6 de 6 mortos: as leis são falsificáveis."
