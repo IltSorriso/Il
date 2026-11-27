@@ -196,3 +196,68 @@ a alcance — ver `TERCEIROS.md`).
 O `RajeshRk18` é a referência a acompanhar: se ele ganhar licença e consertar a
 recursão, é o candidato natural a substituto — tem GPU, XOF, keyed hash e um
 spec executável.
+
+---
+
+# turboblake — testado nesta máquina (2026-11-27)
+
+**É o único dos três que usa o paralelismo do Bend de verdade.** No código, não
+só no README:
+
+```bend
+# bend/blake3.bend, tree1 (a árvore do BLAKE3)
+l r = tree1(~dup, p, big(p, h),  dup(a1), ...)  tree1(~dup, p, big(p, n2), dup(a2), ...)
+      └──────────────────────────────────────┘  └──────────────────────────────┘
+              dois lados de um PARALLEL LET
+```
+
+- `~dup` é `Array.fork` — divisão **O(1) sem cópia** do mesmo array em dois
+  handles.
+- `Array.fork` é `@unsafe` em Base (entrega dois handles do mesmo array), e por
+  isso mora em **`bend/hash.bend`**, não em `blake3.bend`: as leis
+  (`LAWS.bend`) importam só `blake3.bend`, cujos defs são "proof-safe".
+  **O paralelismo fica isolado do núcleo provado.** É um desenho elegante.
+- `H.hash` usa a árvore de 8 faixas na CPU; `H.hash1!` a mesma árvore na GPU.
+
+## Correção: verificada por mim
+
+| entrada | esperado (referência C) | turboblake |
+|---|---|---|
+| 64 KiB (mídia do corpus) | `f16c9f86…` | ✅ **igual** |
+| 1 MiB (padrão `i mod 256`) | `64479cf729396021…` | ✅ **igual** |
+
+## Desempenho: não consegui isolar o ganho
+
+Compilado com o `bend/build.sh` deles (`-O3 -march=native` — o
+`-mcpu=native` padrão é arm64 e falha em x86), 1 MiB, nesta máquina de 4
+núcleos:
+
+| threads | tempo total |
+|---|---|
+| 1 | 31 ms |
+| 4 | 31 ms |
+
+**Isto não prova ausência de paralelismo**: o tempo inclui a construção do
+array de entrada (262 144 `Array.set`, mononúcleo), que domina. Para isolar o
+hash seria preciso cronometrar por dentro — e a minha tentativa de recompilar
+com `IO.now()` falhou dentro do tempo desta sessão.
+
+Duas ressalvas honestas adicionais:
+
+1. **1 MiB é pequeno** para o que eles medem (GiB, GPU). A árvore de 1 MiB tem
+   1024 chunks — há paralelismo a extrair, mas o grão é fino.
+2. Eles exigem pilha grande (`ulimit -s 65520`); sem isso, até o interpretador
+   estoura em 64 KiB.
+
+## O que isso significa para o Il
+
+O paralelismo do Bend **é real e é usável** — mas o custo de adotá-lo é o
+pipeline gerado (Python → Bend), clang e 30 mil linhas em volta. Para o volume
+do Il hoje (bolhas de KB, mídia ocasional de MB), não se paga.
+
+O que **vale copiar** do desenho deles, e custa pouco:
+
+- **isolar o `@unsafe` num módulo separado** do núcleo provado — exatamente como
+  eles fazem com `Array.fork` em `hash.bend`;
+- **paralelizar por chunk com `Array.fork`** quando o volume justificar: é
+  mudança contida no nosso adaptador, e o teste é direto (4 threads, ~4x).
