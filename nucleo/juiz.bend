@@ -471,12 +471,22 @@ def paraStrings(cs: List<&2, List<&2, Char>>) -> List<&2, String>:
     case Con{h, t}:
       String.from_list(h) <> paraStrings(t)
 
+# NÃO reusar `comparaEndereco` aqui: ele devolve `ConteudoForjado`, que é o
+# motivo do portão de CONTEÚDO. Reusá-lo fazia a reunião quebrada ser reportada
+# como conteúdo forjado — o motivo vazava de um portão para outro.
+def decideIgual(b: Bool) -> Portao:
+  match b:
+    case True{}:
+      Passou{}
+    case False{}:
+      Falhou{ReuniaoQuebrada{}}
+
 def comparaReuniao2(a: Maybe<String>, +letra: String) -> Portao:
   match a:
     case None{}:
       Falhou{ReuniaoQuebrada{}}
     case Some{addr}:
-      comparaEndereco(String.eq(addr, letra))
+      decideIgual(String.eq(addr, letra))
 
 def decideJunta(b: Bool, bs: List<&2, U32>, letra: String) -> Portao:
   match b:

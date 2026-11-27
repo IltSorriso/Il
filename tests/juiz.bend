@@ -172,10 +172,12 @@ def main() -> IO(Unit):
     confere("duas seções, letra = união",
       mostraV(J.conferir(OBRA(B.enderecoDe(S1()) ++ "," ++ B.enderecoDe(S2()),
                               B.enderecoDe(P1() ++ P2())), DEP_REUNIAO())), "ok")
-    # ANOMALIA CONHECIDA: quando a reunião está errada, o motivo sai
-    # `conteudo-forjado` em vez de `reuniao-quebrada` — o portão de conteúdo
-    # está recusando antes, e ainda não se sabe por quê. O veredito é negativo,
-    # que é o correto; o MOTIVO é que está errado. Sem teste até entender.
+    confere("letra não é a união",
+      mostraV(J.conferir(OBRA(B.enderecoDe(S1()) ++ "," ++ B.enderecoDe(S2()),
+                              B.enderecoDe(P1())), DEP_REUNIAO())), "reuniao-quebrada")
+    confere("falta uma parte",
+      mostraV(J.conferir(OBRA(B.enderecoDe(S1()), B.enderecoDe(P1() ++ P2())),
+                         DEP_REUNIAO())), "reuniao-quebrada")
 
     IO.print("— mídia: tamanho (R15) —")
     confere("tamanho certo",  mostraV(J.conferir(MIDIA("3", "midia"), ITENS())), "ok")
