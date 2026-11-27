@@ -435,12 +435,16 @@ type Junta is Data:
   J{bs: List<&2, U32>, ps: List<&2, String>}
   Fim{ok: Bool, bs: List<&2, U32>}
 
-def passoJunta(m: Maybe<List<&2, U32>>, resto: List<&2, String>) -> Junta:
+# O acumulador é SOMADO, não substituído: a versão anterior fazia J{bs, resto}
+# e a reunião ficava só com a contribuição da ÚLTIMA parte — 11 bytes em vez de
+# 20 no caso de duas seções. Era o bug que reprovava obra válida.
+def passoJunta(+bs: List<&2, U32>, m: Maybe<List<&2, U32>>,
+               resto: List<&2, String>) -> Junta:
   match m:
     case None{}:
       Fim{False{}, Nil{}}
-    case Some{bs}:
-      J{bs, resto}
+    case Some{bs2}:
+      J{B.appendU(bs, bs2), resto}
 
 def lacoJunta(n: Nat, x: Junta, +itens: List<&2, D.Item>) -> Junta:
   match n:
@@ -455,7 +459,7 @@ def lacoJunta(n: Nat, x: Junta, +itens: List<&2, D.Item>) -> Junta:
             case Nil{}:
               Fim{True{}, bs}
             case Con{h, t}:
-              lacoJunta(p, passoJunta(contribuicao(h, itens), t), itens)
+              lacoJunta(p, passoJunta(bs, contribuicao(h, itens), t), itens)
 
 def juntaTodas(+ps: List<&2, String>, +itens: List<&2, D.Item>) -> Junta:
   lacoJunta((tamStrs(ps) + 1n : Nat), J{Nil{}, ps}, itens)
@@ -512,14 +516,9 @@ def ehObra(b: Bool, +ls: List<&2, List<&2, Char>>,
     case True{}:
       passoReuniao(T.campo("partes", ls), T.campo("letra", ls), itens)
 
-# DESLIGADO. `T.separa` foi consertado (devolve as partes na ordem, sem item
-# vazio), mas o portão AINDA reprova um caso válido: obra com duas seções cuja
-# `letra` é exatamente a concatenação das contribuições dá `reuniao-quebrada`.
-# O defeito está na cadeia de contribuição/concatenação, não no separador.
-# Um juiz que erra para o lado da recusa é pior que um que diz "não avaliei".
 def avaliaReuniao(tipo: String, +ls: List<&2, List<&2, Char>>,
                   +itens: List<&2, D.Item>) -> Portao:
-  NaoAvaliado{}
+  ehObra(String.eq(tipo, "obra"), ls, itens)
 
 # --- o portão do TAMANHO da mídia (R15) ------------------------------------
 

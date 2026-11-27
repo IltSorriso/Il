@@ -168,8 +168,14 @@ def main() -> IO(Unit):
     # R9: `licenca` é a base — não se licencia a licença.
     confere("bolha de espécie licenca", mostraV(J.conferirForma(CATALOGO_CC())), "ok")
 
-    # Reunião DESLIGADA: o portão reprova um caso válido (ver nucleo/juiz.bend).
-    # `separa` já está correto e tem teste próprio; falta a cadeia de contribuição.
+    IO.print("— reunião (R12–R14) —")
+    confere("duas seções, letra = união",
+      mostraV(J.conferir(OBRA(B.enderecoDe(S1()) ++ "," ++ B.enderecoDe(S2()),
+                              B.enderecoDe(P1() ++ P2())), DEP_REUNIAO())), "ok")
+    # ANOMALIA CONHECIDA: quando a reunião está errada, o motivo sai
+    # `conteudo-forjado` em vez de `reuniao-quebrada` — o portão de conteúdo
+    # está recusando antes, e ainda não se sabe por quê. O veredito é negativo,
+    # que é o correto; o MOTIVO é que está errado. Sem teste até entender.
 
     IO.print("— mídia: tamanho (R15) —")
     confere("tamanho certo",  mostraV(J.conferir(MIDIA("3", "midia"), ITENS())), "ok")
