@@ -261,3 +261,68 @@ O que **vale copiar** do desenho deles, e custa pouco:
   eles fazem com `Array.fork` em `hash.bend`;
 - **paralelizar por chunk com `Array.fork`** quando o volume justificar: é
   mudança contida no nosso adaptador, e o teste é direto (4 threads, ~4x).
+
+---
+
+# turboblake em arquivo grande — o paralelismo, medido
+
+Binário deles (`bend/bench/mem.bend`), CPU, hash cronometrado **por dentro**
+(µs reportados pelo próprio programa), 2 repetições, melhor valor:
+
+| entrada | 1 thread | 2 threads | 4 threads | ganho |
+|---|---|---|---|---|
+| 16 MiB | 211 ms (76 MiB/s) | — | **116 ms** (138 MiB/s) | **1,82×** |
+| 64 MiB | 805 ms (80 MiB/s) | 621 ms | **459 ms** (139 MiB/s) | **1,75×** |
+| 64 MiB (2 threads) | — | 621 ms | — | 1,30× |
+
+O digest é idêntico em todas as contagens de thread — é a mesma árvore,
+distribuída.
+
+**O paralelismo é real e escala.** Não escala 4× em 4 núcleos: 1,75×. As razões
+prováveis são a granularidade da árvore (folhas de 32 chunks), a largura de
+banda de memória desta máquina e o fato de os núcleos serem antigos.
+
+## Contra o C
+
+| | MiB/s |
+|---|---|
+| C oficial, 1 thread | **492** |
+| turboblake, 4 threads | **139** |
+| turboblake, 1 thread | 80 |
+
+**Com todos os 4 núcleos, o turboblake é 3,5× mais lento que o C num só
+núcleo** — nesta máquina. Ele vence o C no que o C não tem: GPU (184 GB/s
+declarados) e arquivos maiores que a RAM. Em CPU pura, empata ou perde. Isso é
+coerente com os números do próprio README deles, onde 1 GiB num núcleo dá 377 ms
+contra 448 ms do C (1,2×) e "todos os núcleos" empata em ~27 ms.
+
+## E como biblioteca?
+
+**Tecnicamente é exatamente assim que eles distribuem**: `libturboblake` é o
+Bend compilado para C, com *hook* na biblioteca oficial do BLAKE3, e há bindings
+para C, Rust, Python, Node e Go (`blake3-bend` no crates.io). O modelo funciona.
+
+**Mas o que se vendoriza é grande e gerado**:
+
+| peça | tamanho |
+|---|---|
+| `bend/blake3.bend` | **15 581 linhas** (gerado) |
+| `bend/hash.bend` | 63 linhas |
+| `bend/split.bend` | 304 linhas |
+| `bend/tools/gen_blake3.py` | 1 339 linhas (o gerador) |
+| `bend/effs/` | efeitos de I/O em C e JS |
+
+São ~16 mil linhas que não se editam à mão: editam-se no gerador, em Python.
+Adotar a biblioteca significa adotar **um pipeline de geração**, não um arquivo.
+
+## Para o Il, hoje
+
+Não se paga. O acervo tem bolhas de KB (103 ms/bolha, dominado por compilação) e
+mídia ocasional de MB — onde 1,75× sobre 0,8 s é invisível.
+
+Se um dia a mídia pesar, a ordem de ganho é outra:
+
+1. **ler do disco direto para `Array`** (elimina a conversão, hoje ~4,2 s dos
+   5,08 s de 256 KiB);
+2. **`Array.fork` no nosso laço de chunks** — paralelismo sem vendorizar 16 mil
+   linhas geradas, e mantendo o núcleo provado separado do `@unsafe`.
