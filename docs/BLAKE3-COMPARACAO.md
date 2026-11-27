@@ -137,3 +137,62 @@ O nosso antigo virou o quê? Nada: foi apagado, por decisão sua. O oráculo
 diferencial passou a ser o corpus (21 endereços calculados por outra
 implementação, antes deste projeto existir) — que é evidência externa, não
 espelho.
+
+---
+
+# Os outros dois (e um nome que não existe)
+
+`t-seilaoq` **não existe no GitHub** (`/users/t-seilaoq` → 404; `seilaoq` existe
+mas não tem repositório público). A busca por "blake3 bend" achou outros dois,
+pequenos, que eu baixei e **executei** em 2026-11-27.
+
+## Resultado dos testes
+
+| vetor | esperado | `RajeshRk18/bend-blake3` | `sunny-g/blake3.bend` |
+|---|---|---|---|
+| `"abc"` | `6437b3ac…` | ✅ | ❌ **`acb33764…`** |
+| 1025 bytes | `c59d2e12…` | ✅ | — |
+| 3000 bytes (3 chunks, ímpar) | `a012abdd…` | ✅ | — |
+| 16384 bytes | `d2613fb5…` | ✅ | — |
+| 64 KiB (mídia) | `f16c9f86…` | ❌ **estoura a pilha** | ❌ estoura |
+| 256 KiB | `8f36d15a…` | ❌ | ❌ |
+
+**`sunny-g/blake3.bend` está errado e é perigoso**: o digest de `"abc"` sai com
+os bytes de cada palavra **invertidos** (`acb33764` no lugar de `6437b3ac`). Não
+é a árvore nem o chunk: é a serialização. Um hash errado que parece certo.
+
+**`RajeshRk18/bend-blake3` é correto** até 16 KiB — inclusive multi-chunk e
+número ímpar de chunks — e estoura a pilha em 64 KiB (recursão funda, o mesmo
+problema que o nosso teve; tem cura, é recursão de cauda).
+
+## O que eles têm de interessante
+
+`RajeshRk18/bend-blake3` é o mais completo dos três em funcionalidade:
+`hash`, `hash_xof`, `keyed_hash`, `derive_key`, **CPU e GPU**, com
+`LAWS.bend` (37 claims), `PROOF.bend`, `spec.bend` (spec executável),
+`vectors.json` e um oráculo em Python (`test_blake3.py`). É o desenho que o Il
+gostaria de ter — se tivesse licença.
+
+## O problema decisivo: nenhum dos dois tem licença
+
+Nenhum dos repositórios tem arquivo de licença, nem menção no README. Sem
+licença, o padrão legal é **todos os direitos reservados**: não se pode
+vendorizar. Isso encerra a questão para adoção, por melhor que o código seja.
+
+| | bend-collections | RajeshRk18 | sunny-g |
+|---|---|---|---|
+| correção até 16 KiB | ✅ | ✅ | ❌ |
+| 64 KiB | ✅ | ❌ pilha | ❌ |
+| licença | **MIT** | **nenhuma** | **nenhuma** |
+| provas | 8 arquivos | 37 claims + spec | 6 vetores |
+| GPU/XOF/keyed | ❌ | ✅ | ❌ |
+
+## Conclusão
+
+**Fica o `bend-collections`.** É o único que tem licença, o único que passa em
+todos os tamanhos, e o único cuja prova existe (ainda que o kernel do Lean não
+a alcance — ver `TERCEIROS.md`).
+
+O `RajeshRk18` é a referência a acompanhar: se ele ganhar licença e consertar a
+recursão, é o candidato natural a substituto — tem GPU, XOF, keyed hash e um
+spec executável.
