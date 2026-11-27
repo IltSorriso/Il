@@ -17,7 +17,7 @@ projeto, está escrito "declarado".
 | dependências | nenhuma | **só `Base`** | precisa de clang + Bend 2.0.39 |
 | representação do estado | `List<U32>` de 16 palavras, reconstruída a cada G | **`Array<U32>` persistente** | 8 faixas por chamada, vetorizadas pelo clang |
 | árvore | redução por rodadas | pilha de CVs | fork tree com `Array.fork`, folhas de 32 chunks |
-| prova do hash | ❌ (só vetores) | ✅ **8 arquivos de prova** contra um spec | ✅ declarado pelo README |
+| prova do hash | ❌ (só vetores) | ⚠️ **8 arquivos**, passam no verificador rápido, **falham no kernel Lean** | ✅ declarado pelo README |
 | API | `enderecoDeBytes(List<U32>) -> String` | `blake3(Array<U32>, byte_length) -> Maybe<Array<U32>>` | `hash1!` + efeitos de I/O |
 
 ## O que eu medi
@@ -122,6 +122,11 @@ vence o do meio — e o nosso vira o oráculo.
 A implementação própria foi **apagada**. `nucleo/blake3.bend` passou a ser uma
 fronteira fina sobre `nucleo/blake/` (o do bend-collections, MIT, commit
 `4a2821d`), com aviso em `TERCEIROS.md`.
+
+**Correção importante sobre a prova**: o kernel do Lean **não valida** a prova
+do BLAKE3 deles — `--verdict` falha com `out of fuel` em
+`compress_3a_round__correct`. Ver `TERCEIROS.md`. Logo o ganho real da troca foi
+velocidade e manutenção, **não** "prova do hash".
 
 Verificação após a troca: **21/21** endereços do corpus e **8/8** vetores
 (incluindo a mídia de 64 KiB) continuam batendo. Um erro foi encontrado e
