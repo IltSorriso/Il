@@ -53,6 +53,15 @@ def asStr(n: Nat) -> String:
 def ESPERADO_63() -> String:
   "201730586 2236247797 1014136989 2435030700 865779923 3850601472 4267134018 2040226408 "
 
+# O objeto de mídia do corpus é `bytes(range(256)) * 256` = 64 KiB. Aqui ele é
+# RECONSTRUÍDO bit a bit, e o endereço tem de ser o nome do arquivo.
+def ciclo(n: Nat, +i: Nat, acc: List<&2, U32>) -> List<&2, U32>:
+  match n:
+    case 0n:
+      B.reverseU(acc, Nil{})
+    case 1n+p:
+      ciclo(p, (Nat.add(i, 1n) : Nat), U32.from_nat(Nat.mod(i, 256n)) <> acc)
+
 def main() -> IO(Unit):
   do IO<Unit>:
     IO.print("— BLAKE3 (chunk: até 1024 bytes) —")
@@ -100,6 +109,11 @@ def main() -> IO(Unit):
     # recursão de cauda em `bytesGo` e `tamU` — antes estourava a pilha.
     confere("65536 bytes (64 chunks)", B.enderecoDeBytes(bytesA(65536n, Nil{})),
       "blake3:028712f89696339b8c9ecbb821977d434235d8ae98821d29094933439b2b402b")
+
+    # A MÍDIA do corpus, reconstruída a partir do padrão dela.
+    confere("mídia do corpus (64 KiB, bytes 0..255)",
+      B.enderecoDeBytes(ciclo(65536n, 0n, Nil{})),
+      "blake3:f16c9f867cc5384c7329aa4481eba6518c50ab21bf8a615e26bad55e57569b2c")
 
     confere("abc", B.mostra(B.hashChunk([97, 98, 99])),
       "2897426276 860964408 1966847743 3045931559 1180222792 64715101 1822176765 2241707477 ")
