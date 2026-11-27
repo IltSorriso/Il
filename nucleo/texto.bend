@@ -48,12 +48,19 @@ def passoLinha(b: Bool, h: Char, t: List<&2, Char>, atual: List<&2, Char>,
     case False{}:
       L{t, h <> atual, acc}
 
-def revLinhas(ls: List<&2, List<&2, Char>>) -> List<&2, List<&2, Char>>:
+# Inverte a lista de linhas E cada linha. A versão anterior invertia só cada
+# linha — `linhas` devolvia as linhas ao contrário e ninguém notava, porque
+# nada dependia da ordem delas.
+def revLinhasGo(ls: List<&2, List<&2, Char>>,
+                acc: List<&2, List<&2, Char>>) -> List<&2, List<&2, Char>>:
   match ls:
     case Nil{}:
-      Nil{}
+      acc
     case Con{h, t}:
-      rev(h) <> revLinhas(t)
+      revLinhasGo(t, rev(h) <> acc)
+
+def revLinhas(ls: List<&2, List<&2, Char>>) -> List<&2, List<&2, Char>>:
+  revLinhasGo(ls, Nil{})
 
 # Fecha a varredura: o `\n` final não cria linha vazia.
 def fecha(atual: List<&2, Char>, acc: List<&2, List<&2, Char>>) -> List<&2, List<&2, Char>>:
@@ -242,3 +249,11 @@ def lacoSep(n: Nat, x: Sep) -> List<&2, List<&2, Char>>:
 
 def separa(+s: String) -> List<&2, List<&2, Char>>:
   lacoSep((String.length(s) + 1n : Nat), S{String.to_list(s), Nil{}, Nil{}})
+
+# Para o teste: as partes entre colchetes, sem separador no fim.
+def mostra2(cs: List<&2, List<&2, Char>>) -> String:
+  match cs:
+    case Nil{}:
+      ""
+    case Con{h, t}:
+      "[" ++ String.from_list(h) ++ "]" ++ mostra2(t)

@@ -512,10 +512,11 @@ def ehObra(b: Bool, +ls: List<&2, List<&2, Char>>,
     case True{}:
       passoReuniao(T.campo("partes", ls), T.campo("letra", ls), itens)
 
-# DESLIGADO de propósito: `T.separa` ainda devolve as partes invertidas e com
-# um elemento vazio no fim, então o portão acusaria em falso. Um juiz que erra
-# para o lado da recusa é pior que um juiz que diz "não avaliei". Consertar
-# `separa` é o pré-requisito para ligar isto.
+# DESLIGADO. `T.separa` foi consertado (devolve as partes na ordem, sem item
+# vazio), mas o portão AINDA reprova um caso válido: obra com duas seções cuja
+# `letra` é exatamente a concatenação das contribuições dá `reuniao-quebrada`.
+# O defeito está na cadeia de contribuição/concatenação, não no separador.
+# Um juiz que erra para o lado da recusa é pior que um que diz "não avaliei".
 def avaliaReuniao(tipo: String, +ls: List<&2, List<&2, Char>>,
                   +itens: List<&2, D.Item>) -> Portao:
   NaoAvaliado{}

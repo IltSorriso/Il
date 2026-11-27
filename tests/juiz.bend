@@ -168,8 +168,8 @@ def main() -> IO(Unit):
     # R9: `licenca` é a base — não se licencia a licença.
     confere("bolha de espécie licenca", mostraV(J.conferirForma(CATALOGO_CC())), "ok")
 
-    # Reunião: o portão está DESLIGADO (ver nucleo/juiz.bend) porque o
-    # separador por vírgula ainda está errado. Sem teste até consertar.
+    # Reunião DESLIGADA: o portão reprova um caso válido (ver nucleo/juiz.bend).
+    # `separa` já está correto e tem teste próprio; falta a cadeia de contribuição.
 
     IO.print("— mídia: tamanho (R15) —")
     confere("tamanho certo",  mostraV(J.conferir(MIDIA("3", "midia"), ITENS())), "ok")

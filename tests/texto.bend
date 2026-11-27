@@ -40,6 +40,9 @@ def VAZIO() -> String:
 def VALOR_VAZIO() -> String:
   "tipo: anotacao\nconteudo: \nlicenca: reservado\n"
 
+def DUAS_LINHAS() -> String:
+  "tipo: primeira\nsegunda: x\n"
+
 def main() -> IO(Unit):
   do IO<Unit>:
     IO.print("— parser de texto canônico —")
@@ -70,6 +73,21 @@ def main() -> IO(Unit):
 
     confere("texto vazio",
       Nat.show(T.nLinhas(T.linhas(VAZIO()))), "0")
+
+    # ORDEM das linhas: `revLinhas` invertia só cada linha, não a lista, e
+    # `linhas` devolvia tudo ao contrário — passou despercebido porque nada
+    # dependia da ordem. Agora este teste existe.
+    confere("primeira linha",
+      T.mostra(T.campo("tipo", T.linhas(DUAS_LINHAS()))), "primeira")
+    confere("segunda linha existe",
+      T.mostra(T.campo("segunda", T.linhas(DUAS_LINHAS()))), "x")
+
+    # separador por vírgula (usado pelas listas de endereços)
+    confere("separa: duas partes",
+      T.mostra2(T.separa("a,b")), "[a][b]")
+    confere("separa: uma parte", T.mostra2(T.separa("a")), "[a]")
+    confere("separa: vazio", T.mostra2(T.separa("")), "")
+    confere("separa: vírgula no fim", T.mostra2(T.separa("a,")), "[a]")
 
     confere("valor vazio",
       T.mostra(T.campo("conteudo", T.linhas(VALOR_VAZIO()))), "")
