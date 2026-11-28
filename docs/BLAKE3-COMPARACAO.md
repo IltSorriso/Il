@@ -326,3 +326,65 @@ Se um dia a mídia pesar, a ordem de ganho é outra:
    5,08 s de 256 KiB);
 2. **`Array.fork` no nosso laço de chunks** — paralelismo sem vendorizar 16 mil
    linhas geradas, e mantendo o núcleo provado separado do `@unsafe`.
+
+---
+
+# Três formas de "usar como biblioteca", e o custo de cada uma
+
+## A — vendorizar o Bend paralelo e chamar do nosso juiz
+
+O que se copia: `bend/blake3.bend` (15 581 linhas, gerado), `bend/hash.bend`
+(63), `bend/split.bend` (304). O adaptador é o mesmo formato que já temos: bytes
+→ `Array<U32>` → `H.hash(a, len)` → `B3.hex(cv)`.
+
+| etapa | esforço |
+|---|---|
+| copiar + cabeçalho de licença (CC0/Apache) | 30 min |
+| adaptador (já existe a forma, do bend-collections) | 30 min |
+| pilha (`ulimit -s 65520`) nos testes e no CLI | 30 min |
+| rodar 21 endereços + 8 vetores + medir | 30 min |
+| **total** | **~2 h** |
+
+**Risco: baixo.** Eu já rodei o código deles e o digest de 64 KiB bateu
+(`f16c9f86…`). O que se ganha: 1,75× com 4 threads — **e só no binário
+compilado** (`bend -o`); interpretado o parallel let não rende.
+
+## B — libturboblake (C) por efeito, como eles fazem com o clock
+
+Bend 2 importa C por efeito (`import "./x.c"`), e é assim que eles leem arquivos
+para `Array<U32>`.
+
+| etapa | esforço | risco |
+|---|---|---|
+| build da lib (cmake + clang) | meio dia | médio (flags, toolchain) |
+| efeito C de hash | 2–3 h | **alto**: `Array<U32>` do Bend é ÁRVORE, não buffer — passar para C exige materializar O(n), ou ler do disco |
+| build reprodutível do projeto | meio dia | médio |
+| **total** | **1,5–2 dias** | |
+
+O ganho é o do C: **492 MiB/s** e threads de verdade. Mas o caminho natural é
+por **arquivo** (C lê e hasheia), não por objeto em memória.
+
+## C — chamar o binário `turboblake` por processo
+
+2 h, e é gambiarra: um processo por hash, sem acesso ao nosso depósito.
+
+## O que isso compra, em número
+
+| cenário | hoje (bend-collections) | A | B |
+|---|---|---|---|
+| bolha de 1 KB | ~0 ms | igual | igual |
+| mídia 64 MiB | 0,80 s | 0,46 s | ~0,13 s |
+| 1000 mídias de 64 MiB | 13 min | 7,6 min | 2,2 min |
+
+Para o acervo pessoal do Il (dezenas de objetos, mídia rara), **nenhum dos três
+muda a experiência**. Para um acervo de vídeo, B muda.
+
+## Recomendação
+
+- **Agora**: ficar com o bend-collections. É correto, MIT, e a conversão já é o
+  gargalo — paralelizar o hash antes de resolver a conversão é otimizar o
+  segundo maior termo.
+- **Quando existir I/O**: implementar a leitura direta para `Array` (ganho de
+  ~4× em 256 KiB, medido). Isso vale mais que A.
+- **Se o acervo virar vídeo**: ir para B, e o caminho é por arquivo — o C lê e
+  hasheia, devolvendo o digest; não se passa `Array` do Bend para C.
