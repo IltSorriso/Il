@@ -289,6 +289,21 @@ Bend sem trabalho de base:
 3. **`confereOrdem`** — compara a reconstrução com o original. Provar que
    `True` implica unicidade de decomposição é o coração da lei.
 
+## Metade da LEI 3 está provada (LEI 9)
+
+| lei | o que garante |
+|---|---|
+| **9** | **se o portão de FORMA falhou, o veredito nunca é `Ok`** — quaisquer que sejam os outros cinco e o motivo |
+
+LEI 9 é a contrapositiva útil: o juiz não pode dizer `Ok` sobre um texto que
+reprovou na forma. Ela fecha por análise de caso no portão de espécie (o `or`
+casa no primeiro argumento; com variável, a redução para).
+
+A **outra metade** — "a forma passou ⇒ o texto é canônico" — é que exige provar
+`linhas`, `campo` e `confereOrdem`, e continua aberta. É a diferença entre
+**o juiz não ignora uma falha** (provado) e **o juiz reconhece todo texto
+canônico** (não provado).
+
 ## O que já está provado, e é o que dá para provar
 
 | Lei | O que garante |

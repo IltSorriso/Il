@@ -75,3 +75,16 @@ law portao_falho_reprova:
   for z: J.Portao
   for l: J.Portao
   {J.passou(J.P{J.Falhou{t}, e, c, r, z, l}) == False{} : Bool}
+
+# LEI 9 (veredito) — um texto cuja FORMA falhou nunca é `Ok`, quaisquer que
+# sejam os outros cinco portões e o motivo. É a metade da LEI 3 que não precisa
+# do parser: a outra metade ("forma passou ⇒ texto canônico") exige provar
+# `linhas`, `campo` e `confereOrdem` — ver docs/PROPOSTA-LEIS.md.
+law forma_falhou_reprova:
+  for t: J.Motivo
+  for e: J.Portao
+  for c: J.Portao
+  for r: J.Portao
+  for z: J.Portao
+  for l: J.Portao
+  {J.passou(J.P{e, J.Falhou{t}, c, r, z, l}) == False{} : Bool}

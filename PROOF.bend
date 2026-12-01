@@ -2,6 +2,7 @@ import Base
 import ./LAWS.bend as Laws
 import ./nucleo/reuniao.bend as R
 import ./nucleo/deposito.bend as Dep
+import ./nucleo/juiz.bend as J
 
 # ===========================================================================
 # PROOF.bend — as provas das leis de LAWS.bend.
@@ -73,3 +74,16 @@ def Laws.licenca_nao_endereco_falha(v, itens):
 # então a cadeia inteira fecha em `False` sem precisar olhar os outros portões.
 def Laws.portao_falho_reprova(t, e, c, r, z, l):
   {==}
+
+# PROVA da LEI 9 — `ehFalhou(Falhou{…})` é `True`; `Bool.or(True, _)` é `True`
+# qualquer que seja o outro lado, e a cadeia sobe até o `not`, que dá `False`.
+# O `or` casa no PRIMEIRO argumento; com o portão de espécie como variável, a
+# redução para. É preciso analisar `e` — três casos, cada um fecha com `{==}`.
+def Laws.forma_falhou_reprova(t, e, c, r, z, l):
+  match e:
+    case J.Passou{}:
+      {==}
+    case J.NaoAvaliado{}:
+      {==}
+    case J.Falhou{m}:
+      {==}
