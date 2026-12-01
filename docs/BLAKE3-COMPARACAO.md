@@ -388,3 +388,40 @@ muda a experiência**. Para um acervo de vídeo, B muda.
   ~4× em 256 KiB, medido). Isso vale mais que A.
 - **Se o acervo virar vídeo**: ir para B, e o caminho é por arquivo — o C lê e
   hasheia, devolvendo o digest; não se passa `Array` do Bend para C.
+
+---
+
+# Opção A medida antes de implementada: inviável
+
+Antes de vendorizar as 15 581 linhas do turboblake num módulo que **todo teste
+importa**, medi o custo de compilação.
+
+| o que | tempo por invocação |
+|---|---|
+| nosso projeto (vazio) | **0,98 s** |
+| importar `bend/hash.bend` do turboblake | **32–47 s** |
+
+**30 a 48× mais compilação, em toda invocação.** Como `nucleo/blake3.bend` é
+importado por todos os testes e pelo juiz, isso levaria `make testar` de ~30 s
+para vários minutos — por uma melhoria de **1,75× no runtime de mídia grande**.
+
+O ganho e o custo estão em unidades diferentes: 1,75× em segundos de hash,
+contra 30–48× em segundos de compilação. Para um projeto cujo laço de
+desenvolvimento é `bend tests/x.bend` a cada mudança, é troca ruim.
+
+## Conclusão
+
+A opção A **não é viável como substituto do núcleo**. Restariam duas variantes,
+ambas piores:
+
+1. **Importar só no caminho de mídia** — mantém dois hashes (bend-collections
+   para bolhas, turboblake para mídia), e cada teste de mídia paga 40 s.
+2. **Não importar: chamar o binário** — processo por hash, com o custo de
+   serializar o objeto.
+
+Fica o **bend-collections**, e a razão é medida: 0,98 s de compilação contra
+32–47 s, com o hash correto em todos os tamanhos.
+
+O turboblake continua sendo a resposta certa para *outro* problema: verificar
+arquivos de dezenas de GB, onde se paga o custo de compilação uma vez e se
+amortiza em horas de hashing. Não é o problema do Il hoje.
