@@ -1,29 +1,23 @@
 import Base
 
 # ===========================================================================
-# arquivo.bend — ler um arquivo do disco.  [INCOMPLETO]
+# arquivo.bend — ler um arquivo do disco.
 #
-# O Base do Bend 2 não tem leitura de arquivo; efeitos são escritos em C e
-# exigem os dois lados (`.c` e `.js`). O efeito está em `effs/ler.c` e
-# `effs/ler.js`, e a chamada RESOLVE:
+# O Base do Bend 2 NÃO tem leitura de arquivo: efeitos são escritos em C, e
+# todo def estrangeiro exige os DOIS lados (`.c` e `.js`).
 #
-#   import ../nucleo/arquivo.bend as Arquivo
-#   bs <- IO.try(List<&2, U32>, Arquivo.ler(caminho))
+# A regra do registro, descoberta por tentativa (2026-12-01):
+#   - `CID(...)` recebe o nome SIMPLES do def — `CID(ler)`, não o qualificado.
+#   - o def é `def ler(...)` (simples) e a chamada é `Arquivo.ler(...)`, pelo
+#     alias do import. `def Arquivo.ler` NÃO é chamável como `Arquivo.ler`.
+#   - `CID(IO.ler)`, `CID(arquivo.ler)` e `CID(Arquivo.ler)` dão
+#     "names no constructor or def".
 #
-# O que NÃO funciona ainda é o REGISTRO: `io_eff(CID(...))` não encontra o nome.
-# Já se sabe o que não é:
-#   - `CID(IO.ler)`     → Base não tem
-#   - `CID(arquivo.ler)` → "names no constructor or def"
-#   - `CID(Arquivo.ler)` → idem
-# O nome qualificado que o runtime reporta num erro de importação absoluta é
-# `../../../Projetos/il-limpo/nucleo/arquivo.ler`, isto é, o nome sai do
-# CAMINHO do módulo, não do alias. O turboblake acerta porque declara
-# `def B3IO.load` e importa como `B3IO` — a regra exata do `CID` para um def
-# estrangeiro precisa ser lida no runtime (`term_pak`/`CID` em bend2).
-#
-# Enquanto isso o acervo continua com literais nos testes. Ver docs/DESEMPENHO.md.
+# O lado C usa `io_list` (bytes → List<&2,U32>); o lado JS usa `io_list` do
+# runtime JS. Sem o `.js`, o `bend arquivo.bend` (interpretado) falha com
+# "a foreign def without a .js import".
 # ===========================================================================
 
-def Arquivo.ler(path: String) -> IO(Result<&1, &1, U32 & String, List<&2, U32>>):
+def ler(path: String) -> IO(Result<&1, &1, U32 & String, List<&2, U32>>):
   import "./effs/ler.c"
   import "./effs/ler.js"
