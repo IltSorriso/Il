@@ -145,3 +145,21 @@ não pode guardar `Array<U32>` (que é `Type`). Para realizar o 6,7× seria prec
 As medições abaixo de 16 KiB são instáveis nesta máquina (1 KiB saiu **mais
 lento** que 16 KiB). O `medir.py` usa o mínimo de 3; para os casos pequenos
 seriam necessárias mais repetições. As conclusões acima usam só 16 KiB+.
+
+---
+
+# Tentativa de I/O no teste do juiz (2026-12-02) — parcial
+
+Objetivo: fazer `tests/corpus-juiz.bend` ler os 22 objetos do disco, como
+`tests/corpus.bend` já faz.
+
+**O que ficou**: `D.paraChar` (bytes → Char) era recursivo e **estourava a
+pilha em 64 KiB**. Passou a ser de cauda, com `T.rev` no fim. Isso é correto e
+ficou.
+
+**O que travou**: o teste ainda estoura. O suspeito agora é `T.rev`, que é
+recursivo e fundo — 65 536 caracteres empilhados. Consertar `T.rev` para cauda
+é o próximo passo, e é pequeno.
+
+O teste reverted para a versão com literais, que passa. A pendência é **uma
+função** (`rev`), não o desenho.

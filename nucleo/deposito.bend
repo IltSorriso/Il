@@ -1,4 +1,5 @@
 import Base
+import ./texto.bend as T
 
 # ===========================================================================
 # deposito.bend — a visão do depósito que o juiz precisa.
@@ -15,12 +16,17 @@ type Item is Data:
 
 # Vista de TEXTO do corpo, para os portões que precisam PARSEAR a bolha
 # (reunião e licença). Só se aplica a objetos que são bolhas.
-def paraChar(bs: List<&2, U32>) -> List<&2, Char>:
+# De cauda: a versão anterior empilhava um quadro por byte e estourava em
+# 64 KiB (a mídia do corpus).
+def paraCharGo(bs: List<&2, U32>, acc: List<&2, Char>) -> List<&2, Char>:
   match bs:
     case Nil{}:
-      Nil{}
+      T.rev(acc)
     case Con{h, t}:
-      Char.from_u32(h) <> paraChar(t)
+      paraCharGo(t, Char.from_u32(h) <> acc)
+
+def paraChar(bs: List<&2, U32>) -> List<&2, Char>:
+  paraCharGo(bs, Nil{})
 
 def textoDe(bs: List<&2, U32>) -> String:
   String.from_list(paraChar(bs))
