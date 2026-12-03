@@ -61,13 +61,15 @@ def tipoDe(bs: List<&2, U32>) -> String:
 
 def esperadoDe(nome: String) -> String:
   match nome:
-    case "blake3:0417133843d136b177e8b5a189c8fb8baef3de66a34a9d85817be2c1dc0556a5": "conteudo-ausente"
+    # a mídia AGORA está no depósito (lida do disco): o conteúdo resolve
+    case "blake3:0417133843d136b177e8b5a189c8fb8baef3de66a34a9d85817be2c1dc0556a5": "Ok"
     case "blake3:07533542dda7c1c2ca760f5c1d9cc1f39dc53756ef7d4b7e3420e4aa7bd3f817": "prazo-invalido"
     case "blake3:0d7d0765739e551d576333baabe657a57656dcd308312833198aca7e2028d111": "Ok"
     case "blake3:2b046da5a7562bed50c81d3b8724fe9f794bdf0eac46bc20d9e0931e268f48a8": "Ok"
     case "blake3:4513214b1c9cf4109d919cf9ccdf9e15dc7dbcd071a380211e777e604dbc37c2": "Ok"
     case "blake3:5200e76d2741f15bb447cac730fc2f8ccbbcb36da283807b0796833fb6638870": "Ok"
-    case "blake3:67f20627259b19c56b2169da702c9bf6b3cd4823e15166a0f6c4f4fd42415bc2": "conteudo-ausente"
+    # idem: resolvido o conteúdo, o campo `tamanho` é conferido — e DIVERGE
+    case "blake3:67f20627259b19c56b2169da702c9bf6b3cd4823e15166a0f6c4f4fd42415bc2": "tamanho-divergente"
     case "blake3:87bbc4b07eab74875e5c0382d0c79c0cb2927748d36364188cd676bd1d9c49e4": "Ok"
     case "blake3:9886cb2c9a15498cfbc2645af4db40d007e94d961a9f29f50ba7bee75d946413": "conteudo-ausente"
     case "blake3:9c821d9c7f9e5037bc04fa418b5537551327340d94d6a453e3c1ed665a7a3571": "Ok"
