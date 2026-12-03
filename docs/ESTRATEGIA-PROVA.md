@@ -1,0 +1,76 @@
+<!-- doc: tipo=estrategia autoridade=referencia estado=v3 -->
+
+# O que falta, o que fazer, e de onde copiar
+
+## Três relógios que não se comparam
+
+"Não se compara" foi o erro da minha estimativa de "15 min". São três:
+
+| relógio | valor medido | quem paga |
+|---|---|---|
+| **trabalho** (tempo de quem escreve) | 15 min a algumas horas | uma vez |
+| **compilação** do projeto | **0,98 s** por invocação | a cada `bend x.bend` |
+| **execução** | 103 ms por bolha; 139 MiB/s de hash | a cada objeto |
+
+Nenhum dos três é gargalo crítico hoje. O gargalo real do projeto não é de
+tempo: é **uma proposição que ainda não tem prova**.
+
+## O estado, sem enfeite
+
+| | |
+|---|---|
+| engenharia | **completa e verificada contra dados reais** |
+| 22 objetos do corpus | lidos do disco, endereço recalculado |
+| juiz | 6 portões, 14 bolhas do corpus julgadas com motivo |
+| mídia binária | 64 KiB endereçada e julgada |
+| leis provadas | 1, 6, 7, 8, **9** (forma falhou ⇒ não é Ok) |
+| mutantes | 8/8 mortos |
+| **aberto** | **LEI 3, metade da completude**: `forma == Passou ⇒ texto canônico` |
+
+## As três saídas honestas
+
+### A — continuar, com a biblioteca de provas do bend-collections
+
+O `bend-collections` não tem só as provas do BLAKE3: tem uma **biblioteca de
+lemas** em `proofs/lib/`, MIT, feita exatamente para isto:
+
+| arquivo | o que tem |
+|---|---|
+| `list.bend` | **46 lemas**: `append_assoc`, `length_append`, `snoc_append`, `nth_append_left/right`, `cons_cong`… |
+| `logic.bend` | `and_intro`, `and_left/right`, `not_true`, `not_false`, `truth` |
+| `nat.bend`, `nat_list.bend`, `sequence.bend`, `u32seq.bend` | aritmética e sequências |
+
+E o **modelo de prova** deles para uma função com spec é o do SHA-512:
+
+```
+proofs/crypto/sha512/{conformance,fast,laws,stream,words,proof}.bend
+```
+
+`conformance.bend` é a peça que nos falta: prova que a implementação **é** a
+spec, para toda entrada. É o mesmo desenho do nosso `spec/licenca.bend`, mas
+levado até o fim.
+
+**Primeiro passo concreto**: vendorizar `proofs/lib/{logic,list,nat}`, escrever
+`spec/texto.bend` (parser executável, independente) e provar a ponte
+`confereOrdem(ls, ks, t) == True ⇔ serial(ks, ls) == t` — que é definicional — e
+depois a volta `serial(ks, linhas(serial(ks, vs))) == serial(ks, vs)`.
+
+### B — estreitar a afirmação
+
+Declarar o parser como **confiável** e provar só o que se apoia nele (já feito:
+LEI 9). É honesto, e o `LEIAME` passaria a dizer "o parser é confiável, não
+provado" em vez de deixar a LEI 3 aberta.
+
+### C — desistir da prova
+
+Manter o sistema como está, sem prometer prova. Contradiz a premissa do projeto,
+mas é uma escolha legítima se o objetivo for o acervo, não o formalismo.
+
+## Recomendação
+
+**A**, porque o obstáculo mudou de tamanho: eu tratei a prova do parser como
+"trabalho de pesquisa sem base", e existe uma base — MIT, pronta, com os lemas
+que faltavam. O que era fronteira virou engenharia de alguns dias.
+
+Se A falhar no primeiro lema, B é o recuo natural, e não custa nada: é escrever
+uma linha no `LEIAME`.
