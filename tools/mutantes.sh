@@ -17,6 +17,7 @@
 #   M7  ehFalhou(Falhou) devolve False                 → mata portao_falho_reprova
 #   M8  passou() ignora o portão de forma              → mata forma_falhou_reprova
 #   M9  valorDe pula um caractere a mais               → mata valor_de_campo
+#   M10 passoBusca descarta o valor                     → mata campo_acha
 # ---------------------------------------------------------------------------
 set -eu
 cd "$(dirname "$0")/.."
@@ -144,7 +145,18 @@ assert antigo in t, "ancora do M9 nao encontrada"
 p.write_text(t.replace(antigo, novo))
 PY
 
-for M in M1 M2 M3 M4 M5 M6 M7 M8 M9; do
+gerar M10 <<'PY'
+import pathlib
+p = pathlib.Path("nucleo/texto.bend"); t = p.read_text()
+antigo = """    case Some{v}:
+      Achou{v}"""
+novo = """    case Some{v}:
+      Achou{Nil{}}"""
+assert antigo in t, "ancora do M10 nao encontrada"
+p.write_text(t.replace(antigo, novo))
+PY
+
+for M in M1 M2 M3 M4 M5 M6 M7 M8 M9 M10; do
   cp "$(pwd)/nucleo/texto.bend" "$S/nucleo/texto.bend"
   cp "$(pwd)/nucleo/juiz.bend" "$S/nucleo/juiz.bend"
   cp "$(pwd)/nucleo/reuniao.bend" "$S/nucleo/reuniao.bend"
@@ -161,4 +173,4 @@ if [ "$falhas" -ne 0 ]; then
   echo "MUTAÇÃO FALHOU — $falhas lei(s) não pegaram o erro." >&2
   exit 1
 fi
-echo "MUTAÇÃO OK — 9 de 9 mortos: as leis são falsificáveis."
+echo "MUTAÇÃO OK — 10 de 10 mortos: as leis são falsificáveis."

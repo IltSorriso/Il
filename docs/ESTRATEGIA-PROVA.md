@@ -47,6 +47,20 @@ Duas lições de forma, que valem para os próximos lemas:
 
 M9 mata a lei (pular um caractere a mais). **9/9 mutantes.**
 
+**LEI 11** — `campo` acha a linha certa e devolve o valor dela:
+
+```bend
+def linhaTipo(v) : 't' <> ('i' <> ('p' <> ('o' <> (':' <> (' ' <> v)))))
+law campo_acha:
+  for v: List<&2, Char>
+  {T.campo("tipo", linhaTipo(v) <> Nil{}) == Some{v} : Maybe<List<&2, Char>>}
+```
+
+Nota de sintaxe: o literal gigante **dentro** da lei confundia o parser do Bend
+(`expected a term, observed '='`); a linha virou um `def` auxiliar.
+
+M10 (descartar o valor) mata a lei. **10/10 mutantes.**
+
 ## As três saídas honestas
 
 ### A — continuar, com a biblioteca de provas do bend-collections

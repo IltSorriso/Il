@@ -96,3 +96,12 @@ def Laws.valor_de_campo(v):
       {==}
     case Con{h, t}:
       {==}
+
+# PROVA da LEI 11 — uma linha só: a busca casa na primeira e devolve o valor.
+# O `match` em `v` libera o `dropN`, como na LEI 10.
+def Laws.campo_acha(v):
+  match v:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      {==}

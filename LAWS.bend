@@ -95,3 +95,13 @@ law forma_falhou_reprova:
 law valor_de_campo:
   for v: List<&2, Char>
   {T.valorDe("tipo", 't' <> ('i' <> ('p' <> ('o' <> (':' <> (' ' <> v)))))) == Some{v} : Maybe<List<&2, Char>>}
+
+# A linha `tipo: <v>`, montada por um def: o literal gigante dentro da lei
+# confundia o parser do Bend.
+def linhaTipo(v: List<&2, Char>) -> List<&2, Char>:
+  't' <> ('i' <> ('p' <> ('o' <> (':' <> (' ' <> v)))))
+
+# LEI 11 (parser) — `campo` acha a linha certa e devolve o valor dela.
+law campo_acha:
+  for v: List<&2, Char>
+  {T.campo("tipo", linhaTipo(v) <> Nil{}) == Some{v} : Maybe<List<&2, Char>>}
