@@ -88,3 +88,10 @@ law forma_falhou_reprova:
   for z: J.Portao
   for l: J.Portao
   {J.passou(J.P{e, J.Falhou{t}, c, r, z, l}) == False{} : Bool}
+
+# LEI 10 (parser) — `valorDe` acha o valor que o prefixo anuncia.
+# Enunciada sobre LISTA DE CHARS, não sobre String: `chave ++ ": "` com chave
+# variável não reduz, mas um prefixo literal consado reduz caractere a caractere.
+law valor_de_campo:
+  for v: List<&2, Char>
+  {T.valorDe("tipo", 't' <> ('i' <> ('p' <> ('o' <> (':' <> (' ' <> v)))))) == Some{v} : Maybe<List<&2, Char>>}

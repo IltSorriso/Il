@@ -27,6 +27,26 @@ tempo: é **uma proposição que ainda não tem prova**.
 | mutantes | 8/8 mortos |
 | **aberto** | **LEI 3, metade da completude**: `forma == Passou ⇒ texto canônico` |
 
+## Primeiro passo de A: feito
+
+**LEI 10** — `valorDe` acha o valor que o prefixo anuncia, para qualquer valor:
+
+```bend
+law valor_de_campo:
+  for v: List<&2, Char>
+  {T.valorDe("tipo", 't' <> ('i' <> ('p' <> ('o' <> (':' <> (' ' <> v))))))
+     == Some{v} : Maybe<List<&2, Char>>}
+```
+
+Duas lições de forma, que valem para os próximos lemas:
+
+1. **Enunciar sobre `List<Char>`, não sobre `String`.** `chave ++ ": "` com `chave`
+   variável não reduz; um prefixo literal consado reduz caractere a caractere.
+2. **O valor pode ser variável, mas a lista precisa ser casada.** `dropN(v, 0n)`
+   fica preso com `v` opaco; um `match v` (Nil / Con) libera a redução.
+
+M9 mata a lei (pular um caractere a mais). **9/9 mutantes.**
+
 ## As três saídas honestas
 
 ### A — continuar, com a biblioteca de provas do bend-collections

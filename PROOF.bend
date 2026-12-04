@@ -87,3 +87,12 @@ def Laws.forma_falhou_reprova(t, e, c, r, z, l):
       {==}
     case J.Falhou{m}:
       {==}
+
+# PROVA da LEI 10 — o prefixo literal casa caractere a caractere; `dropN`
+# consome os 6, e o que sobra é `v`.
+def Laws.valor_de_campo(v):
+  match v:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      {==}
