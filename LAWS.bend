@@ -105,3 +105,13 @@ def linhaTipo(v: List<&2, Char>) -> List<&2, Char>:
 law campo_acha:
   for v: List<&2, Char>
   {T.campo("tipo", linhaTipo(v) <> Nil{}) == Some{v} : Maybe<List<&2, Char>>}
+
+# A linha de OUTRA chave, para provar que a busca não a confunde com a certa.
+def linhaOutra(v: List<&2, Char>) -> List<&2, Char>:
+  'l' <> ('i' <> ('c' <> ('e' <> ('n' <> ('c' <> ('a' <> (':' <> (' ' <> v))))))))
+
+# LEI 12 (parser) — `campo` PULA a linha de outra chave e acha a certa.
+# Duas linhas: a primeira é "licenca: …", a segunda é "tipo: …".
+law campo_pula_outra:
+  for v: List<&2, Char>
+  {T.campo("tipo", linhaOutra(v) <> (linhaTipo(v) <> Nil{})) == Some{v} : Maybe<List<&2, Char>>}

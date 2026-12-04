@@ -18,6 +18,7 @@
 #   M8  passou() ignora o portão de forma              → mata forma_falhou_reprova
 #   M9  valorDe pula um caractere a mais               → mata valor_de_campo
 #   M10 passoBusca descarta o valor                     → mata campo_acha
+#   M11 valorDe aceita qualquer prefixo                 → mata campo_pula_outra
 # ---------------------------------------------------------------------------
 set -eu
 cd "$(dirname "$0")/.."
@@ -156,7 +157,16 @@ assert antigo in t, "ancora do M10 nao encontrada"
 p.write_text(t.replace(antigo, novo))
 PY
 
-for M in M1 M2 M3 M4 M5 M6 M7 M8 M9 M10; do
+gerar M11 <<'PY'
+import pathlib
+p = pathlib.Path("nucleo/texto.bend"); t = p.read_text()
+antigo = "passoValor(temPrefixo(String.to_list(chave ++ \": \"), linha), chave, linha)"
+novo = "passoValor(True{}, chave, linha)"
+assert antigo in t, "ancora do M11 nao encontrada"
+p.write_text(t.replace(antigo, novo))
+PY
+
+for M in M1 M2 M3 M4 M5 M6 M7 M8 M9 M10 M11; do
   cp "$(pwd)/nucleo/texto.bend" "$S/nucleo/texto.bend"
   cp "$(pwd)/nucleo/juiz.bend" "$S/nucleo/juiz.bend"
   cp "$(pwd)/nucleo/reuniao.bend" "$S/nucleo/reuniao.bend"
@@ -173,4 +183,4 @@ if [ "$falhas" -ne 0 ]; then
   echo "MUTAÇÃO FALHOU — $falhas lei(s) não pegaram o erro." >&2
   exit 1
 fi
-echo "MUTAÇÃO OK — 10 de 10 mortos: as leis são falsificáveis."
+echo "MUTAÇÃO OK — 11 de 11 mortos: as leis são falsificáveis."

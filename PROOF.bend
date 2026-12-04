@@ -105,3 +105,12 @@ def Laws.campo_acha(v):
       {==}
     case Con{h, t}:
       {==}
+
+# PROVA da LEI 12 — "licenca: " e "tipo: " divergem no primeiro caractere, então
+# `temPrefixo` dá `False` na primeira linha; a busca segue para a segunda.
+def Laws.campo_pula_outra(v):
+  match v:
+    case Nil{}:
+      {==}
+    case Con{h, t}:
+      {==}

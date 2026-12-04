@@ -61,6 +61,34 @@ Nota de sintaxe: o literal gigante **dentro** da lei confundia o parser do Bend
 
 M10 (descartar o valor) mata a lei. **10/10 mutantes.**
 
+**LEI 12** — `campo` PULA a linha de outra chave e acha a certa:
+
+```bend
+law campo_pula_outra:
+  for v: List<&2, Char>
+  {T.campo("tipo", linhaOutra(v) <> (linhaTipo(v) <> Nil{})) == Some{v} : ...}
+```
+
+"licenca: " e "tipo: " divergem no primeiro caractere, então `temPrefixo` dá
+`False` na primeira linha e a busca segue. M11 (aceitar qualquer prefixo) mata a
+lei. **11/11 mutantes.**
+
+## Quanto falta, com o que se sabe hoje
+
+| lema | dificuldade | por quê |
+|---|---|---|
+| `valorDe` acha o valor | ✅ feito | atômico, caso em `v` |
+| `campo` acha a linha certa | ✅ feito | idem |
+| `campo` pula a chave errada | ✅ feito | prefixos literais divergem |
+| `linhas` decompõe sem perder | ⚠️ **o duro** | máquina de estado com combustível: exige indução simultânea sobre a lista de chars e o `Nat` |
+| `serial` recompõe o texto | ⚠️ médio | composição de `campo` sobre a lista de chaves |
+| `confereOrdem ⇔ serial == texto` | ✅ definicional | é a própria definição |
+| **`Ok ⇒ canônico`** | ⬜ fecho | composição das peças |
+
+**Três de seis peças feitas.** A que decide é `linhas`: três dezenas de linhas de
+máquina de estado com combustível, e a indução dupla é o único lugar onde eu
+esperaria precisar mesmo da biblioteca de lemas deles.
+
 ## As três saídas honestas
 
 ### A — continuar, com a biblioteca de provas do bend-collections
