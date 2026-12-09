@@ -73,6 +73,38 @@ law campo_pula_outra:
 `False` na primeira linha e a busca segue. M11 (aceitar qualquer prefixo) mata a
 lei. **11/11 mutantes.**
 
+## A PAREDE, com evidência (2026-12-09)
+
+O laço do parser foi posto à prova com um caractere **variável**. O erro mostra
+onde a redução para:
+
+```
+expected : [['a']]
+observed : T.lacoLinhas(8n, T.passoLinha(Char.is_eq(h, '\n'), h, [], [], []))
+```
+
+O lado esquerdo (caractere **literal** `'a'`) reduz até `[['a']]`. O direito
+(caractere **variável** `h`) **fica preso em `Char.is_eq(h, '\n')`**.
+
+### Por que isso bloqueia, e não é "só difícil"
+
+1. `Char.is_eq` sobre variável é um `Bool` **opaco**: não reduz.
+2. Para avançar seria preciso **analisar `h` em casos** — e `Char` tem ~2²¹
+   valores. Impossível enumerar.
+3. Passar o `Bool` como parâmetro (o truque das LEIS 6, 7 e 9) não ajuda aqui:
+   dentro do laço o `Bool` é **computado** a partir de `h`, e a prova não pode
+   casar um valor computado.
+
+Ou seja: **qualquer função que ramifique sobre uma comparação de valor opaco não
+é demonstrável neste provador.** Não é falta de lema, é falta de regra de
+inferência.
+
+### O que isso significa para a LEI 3
+
+A metade atômica está provada (LEIS 10, 11, 12). A metade do **laço sobre
+caracteres** está **fora de alcance** com o Bend 2 atual. Lei 3, como enunciada
+(`Ok ⇒ canônico`), não fecha — e não é por esforço.
+
 ## Quanto falta, com o que se sabe hoje
 
 | lema | dificuldade | por quê |
@@ -85,9 +117,12 @@ lei. **11/11 mutantes.**
 | `confereOrdem ⇔ serial == texto` | ✅ definicional | é a própria definição |
 | **`Ok ⇒ canônico`** | ⬜ fecho | composição das peças |
 
-**Três de seis peças feitas.** A que decide é `linhas`: três dezenas de linhas de
-máquina de estado com combustível, e a indução dupla é o único lugar onde eu
-esperaria precisar mesmo da biblioteca de lemas deles.
+**Três peças feitas e uma bloqueada.** `linhas` não é "difícil": é
+**impossível** com as regras atuais, pelo motivo acima. As peças seguintes
+(`serial`, o fecho) dependem dela, então param junto.
+
+O caminho real passa a ser o **recuo B**: declarar o parser confiável, com a
+evidência acima, e manter provado tudo o que se apoia nele.
 
 ## As três saídas honestas
 

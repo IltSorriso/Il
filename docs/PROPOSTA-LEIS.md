@@ -316,7 +316,22 @@ Juntas, elas dizem: **o veredito não ignora falhas** e **as comparações de
 licença se comportam**. Não dizem: **o que passou é canônico** — que é
 exatamente a Lei 3.
 
-## O caminho
+## O caminho — e por que ele parou
+
+O caminho era: lemas atômicos (`valorDe`, `campo`), depois `linhas`, depois
+`serial`. Os três primeiros **foram provados** (LEIS 10, 11, 12).
+
+O quarto **não é demonstrável** no Bend 2 atual, e a evidência está em
+`docs/ESTRATEGIA-PROVA.md`: com um caractere variável, a redução fica presa em
+`Char.is_eq(h, '\n')`, e não há como analisar `Char` em casos (~2²¹ valores).
+Qualquer função que ramifique sobre uma comparação de valor opaco escapa do
+provador.
+
+**Conclusão**: a LEI 3, como enunciada, fica **aberta por limitação da
+linguagem**, não por falta de trabalho. O parser é **confiável, não provado** —
+e isso passa a estar escrito, com a evidência, em vez de prometido.
+
+### O caminho antigo, para registro
 
 A Lei 3 não é um lema esquecido; é a prova de que o juiz é *sound*. Fechá-la
 exige, em ordem:
