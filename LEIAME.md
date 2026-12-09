@@ -107,7 +107,7 @@ bend cli.bend corpus/*
 bend cli.bend corpus/blake3:80e9979a153677f0b5ca3e83772212c235eddac2a707d0a602476d1d65c28491
 
 # o mesmo, pelo atalho
-make verificar
+make acervo
 ```
 
 Saída, para cada arquivo:

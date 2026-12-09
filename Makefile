@@ -41,6 +41,9 @@ verificar: provar ## provas + kernel provado em Lean
 mutantes: ## prova que as leis pegam erro (3 mutantes devem morrer)
 	@tools/mutantes.sh
 
+acervo: ## verifica o acervo do corpus com a CLI
+	$(BEND) cli.bend corpus/*
+
 bench:
 	python3 tools/bench/medir.py
 
