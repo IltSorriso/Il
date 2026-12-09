@@ -99,43 +99,41 @@ combustível, `+` no pattern — estão em
 
 ## Estado
 
-- [x] Especificação v3 (R1–R25, I1–I8)
-- [x] Registro de decisões com preço declarado
-- [x] **Parser canônico em Bend** (`nucleo/texto.bend`) — 9/9 casos em Bend
-- [x] **Juiz, camada de forma** (`nucleo/juiz.bend`) — tabela fechada de
-      espécies, forma canônica por reconstrução, prazo, `Motivo` tipado — 11/11
-- [x] Autoteste com **14/14** casos (um por portão, cada um disparando o `Motivo` certo)
-- [x] Corpus de 22 objetos gerado, verificado: 10 bolhas `Ok`, 3 quebradas com
-      `Motivo` distinto, 9 folhas recusadas como "não é bolha"
-- [x] **Leis e provas** (`LAWS.bend` / `PROOF.bend`) — 5 leis + 2 vetores,
-      `--verdict` verde e **8/8 mutantes mortos** (`make mutantes`)
-- [x] **BLAKE3 em Bend, chunk** (`nucleo/blake3.bend`) — compressão, encadeamento
-      de até 16 blocos, flags START/END/ROOT; **8/8 vetores** batem (0, 1, 63,
-      64, 100, 1023, 1024 bytes e "abc")
-- [x] **Hexadecimal e endereço** (`enderecoDe`) — **21/21 endereços do corpus**
-      recalculados pelo BLAKE3 em Bend (`tests/corpus.bend`)
-- [x] **Portão de conteúdo** — recalcula o endereço do corpo e recusa o que não
-      bate (`ConteudoForjado`) ou não existe (`ConteudoAusente`)
-- [ ] BLAKE3 em árvore (mensagem > 1024 B)
-- [x] **Juiz com registro de portões** (`Portao` tri-estado, curto-circuito) —
-      decisão D aprovada; 11/11 testes preservados
-- [x] **Portão de licença com resolução** (decisão B) — `reservado`, ou endereço
-      que resolve e é espécie `licenca`; três motivos distintos; 16/16 testes
-- [x] **Módulo `spec/`** — transcrição independente de R10/R11, com formulação
-      diferente (contagem × cadeia) e **diferencial 10/10** contra o núcleo
-- [ ] A lei universal `impl == spec` (exige indução sobre a contagem)
-- [x] **Portão de tamanho da mídia** (R15) — `tamanho` declarado vs bytes reais
-- [x] **Portão de reunião** (R12–R14) — ligado; válido passa, inválido dá
-      `reuniao-quebrada` (3 testes). O motivo vazava do portão de conteúdo
-      porque `comparaEndereco` era reusado entre eles
-- [x] **BLAKE3 vendorizado** (bend-collections, MIT; prova passa no verificador rápido, o kernel Lean **não a alcança**) — 6,7× mais rápido que a implementação própria, que foi **apagada**
-- [x] ~~BLAKE3 em árvore~~ — 4 vetores (2, 3, 5 e 64 chunks), todos batendo
-- [x] **Escala**: 64 KiB de bytes em **5 s**, digest correto. Eram dois `def`
-      fundos (`bytesGo`, `tamU`); o caminho por `String` ainda não escala (a
-      Base é recursiva), então mídia usa `enderecoDeBytes`
-- [ ] BLAKE3 em Bend (árvore + prova de pedaço)
-- [ ] Paridade diferencial e mutação
-- [ ] Interface e janela de contexto
+Verificado por `make tudo` (97 testes, 11/11 mutantes, kernel verde) e por
+`make bench`.
+
+### Pronto e verificado contra dados reais
+
+- [x] Especificação v3 (R1–R25, I1–I8) e registro de decisões com preço
+- [x] **Parser canônico** (`nucleo/texto.bend`) — forma por reconstrução
+- [x] **Juiz com seis portões** (`nucleo/juiz.bend`) — espécie, forma, conteúdo,
+      reunião, prazo, licença; registro tri-estado com curto-circuito
+- [x] **Acervo binário** — `Item.corpo` são bytes; mídia de 64 KiB julgada
+- [x] **Leitura de disco** (`nucleo/arquivo.bend`, efeito C+JS) — os 22 objetos
+      do corpus são abertos, hasheados e comparados com o nome do arquivo
+- [x] **Juiz sobre o corpus real** (`tests/corpus-juiz.bend`) — 14 bolhas, com
+      motivo certo para cada uma (inclusive `tamanho-divergente` e
+      `reuniao-quebrada`, achados nos dados)
+- [x] **BLAKE3** vendorizado do bend-collections (MIT, `nucleo/blake/`), com
+      `TERCEIROS.md`; 22/22 endereços, inclusive a mídia
+- [x] **Leis** 1, 6, 7, 8, 9, 10, 11, 12 + 2 vetores — `--verdict` verde
+- [x] **11/11 mutantes** mortos (`make mutantes`)
+
+### Aberto
+
+| item | natureza | estado |
+|---|---|---|
+| **LEI 3, metade de completude** (`Ok ⇒ texto canônico`) | prova | **bloqueada**: o laço do parser ramifica em `Char.is_eq` de valor opaco, e não há caso sobre `Char` (~2²¹). Evidência em `docs/ESTRATEGIA-PROVA.md` |
+| **R6 — NFC** | regra | texto com pontos que mudam sob normalização ganha endereço diferente com o mesmo significado |
+| **R19/R20 — pacotes** | funcionalidade | a espécie existe na tabela; nada a julga |
+| **R17/R18 — leitura parcial e recibo** | funcionalidade | o depósito não responde "tenho este pedaço" nem conta bytes lidos |
+| **Interface** (CLI) | anel 3 | a única porta hoje é `bend tests/...`; falta um comando que verifique um diretório |
+| **Lei universal `impl == spec` da licença** | prova | exige indução sobre a contagem (`spec/licenca.bend`) |
+| **Desempenho** | engenharia | a conversão `List→Array` custa ~4× o hash em 256 KiB; medido em `docs/DESEMPENHO.md` |
+
+Nenhum item acima é urgente para o uso do acervo. Os três primeiros são os que
+mudam o que o projeto **é**: uma regra de interoperabilidade, uma funcionalidade
+prometida, e uma porta de entrada.
 
 ---
 
