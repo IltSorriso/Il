@@ -29,6 +29,8 @@ type Motivo is Data:
   LicencaAusente{}
   LicencaNaoResolve{}
   LicencaNaoECatalogo{}
+  EmpacotadoInvalido{}
+  PacoteNaoResolve{}
 
 type Veredito is Data:
   Ok{}
@@ -237,7 +239,7 @@ type Portao is Data:
 
 type Portoes is Data:
   P{especie: Portao, forma: Portao, conteudo: Portao,
-    reuniao: Portao, prazo: Portao, licenca: Portao}
+    reuniao: Portao, pacote: Portao, prazo: Portao, licenca: Portao}
 
 def ehFalhou(p: Portao) -> Bool:
   match p:
@@ -252,19 +254,19 @@ def semItens() -> List<&2, D.Item>:
 # --- saídas da cadeia ------------------------------------------------------
 
 def soSemTipo() -> Portoes:
-  P{NaoAvaliado{}, Falhou{Forma{}}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}}
+  P{NaoAvaliado{}, Falhou{Forma{}}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}}
 
 def soEspecie() -> Portoes:
-  P{Falhou{EspecieDesconhecida{}}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}}
+  P{Falhou{EspecieDesconhecida{}}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}}
 
 def soForma() -> Portoes:
-  P{Passou{}, Falhou{Forma{}}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}}
+  P{Passou{}, Falhou{Forma{}}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}}
 
-def soPrazo(cp: Portao, rp: Portao, pr: Portao) -> Portoes:
-  P{Passou{}, Passou{}, cp, rp, pr, NaoAvaliado{}}
+def soPrazo(cp: Portao, rp: Portao, pp: Portao, pr: Portao) -> Portoes:
+  P{Passou{}, Passou{}, cp, rp, pp, pr, NaoAvaliado{}}
 
-def soLicenca(cp: Portao, rp: Portao, pr: Portao, l: Portao) -> Portoes:
-  P{Passou{}, Passou{}, cp, rp, pr, l}
+def soLicenca(cp: Portao, rp: Portao, pp: Portao, pr: Portao, l: Portao) -> Portoes:
+  P{Passou{}, Passou{}, cp, rp, pp, pr, l}
 
 # --- o portão da LICENÇA (R10, R11) ----------------------------------------
 
@@ -590,25 +592,130 @@ def avaliaMidia(tipo: String, cp: Portao, +ls: List<&2, List<&2, Char>>,
                 +itens: List<&2, D.Item>) -> Portao:
   ehMidia(String.eq(tipo, "midia"), cp, ls, itens)
 
+# --- o portão dos PACOTES (R19, R20) ---------------------------------------
+#
+# R19: projeto não empacotado lista as partes, e cada uma tem de RESOLVER no
+# depósito (é o que a dedup entre versões exige).
+# R20: empacotado é permitido, mas `empacotado: sim` é obrigatório — e um
+# objeto empacotado é UM objeto, então ele não lista partes.
+
+def ehResolve(m: Maybe<String>) -> Bool:
+  match m:
+    case None{}:
+      False{}
+    case Some{_t}:
+      True{}
+
+def casoUm(b: Bool, +v: String, +itens: List<&2, D.Item>) -> Bool:
+  match b:
+    case False{}:
+      False{}
+    case True{}:
+      ehResolve(D.tipoDe(v, itens))
+
+def eE(b: Bool, +v: String, +itens: List<&2, D.Item>) -> Bool:
+  match b:
+    case False{}:
+      False{}
+    case True{}:
+      casoUm(ehEndereco(v), v, itens)
+
+# Todas as partes resolvem? Percorre a lista com um acumulador booleano — sem
+# laço de estado, para a ordem de `def` não virar recursão mútua.
+def todas(ps: List<&2, List<&2, Char>>, +itens: List<&2, D.Item>) -> Bool:
+  match ps:
+    case Nil{}:
+      True{}
+    case Con{h, t}:
+      eE(todas(t, itens), String.from_list(h), itens)
+
+def decidePartes(b: Bool) -> Portao:
+  match b:
+    case True{}:
+      Passou{}
+    case False{}:
+      Falhou{PacoteNaoResolve{}}
+
+def pacoteAberto(p: Maybe<List<&2, Char>>, +itens: List<&2, D.Item>) -> Portao:
+  match p:
+    case None{}:
+      Falhou{PacoteNaoResolve{}}
+    case Some{+ps}:
+      decidePartes(todas(T.separa(String.from_list(ps)), itens))
+
+def decideVazio(ps: List<&2, List<&2, Char>>) -> Portao:
+  match ps:
+    case Nil{}:
+      Passou{}
+    case Con{h, t}:
+      Falhou{EmpacotadoInvalido{}}
+
+def pacoteFechado(p: Maybe<List<&2, Char>>) -> Portao:
+  match p:
+    case None{}:
+      Passou{}
+    case Some{+ps}:
+      decideVazio(T.separa(String.from_list(ps)))
+
+def casoSim(sim: Bool, p: Maybe<List<&2, Char>>,
+            +itens: List<&2, D.Item>) -> Portao:
+  match sim:
+    case False{}:
+      Falhou{EmpacotadoInvalido{}}
+    case True{}:
+      pacoteFechado(p)
+
+def casoBool(nao: Bool, +v: String, p: Maybe<List<&2, Char>>,
+             +itens: List<&2, D.Item>) -> Portao:
+  match nao:
+    case True{}:
+      pacoteAberto(p, itens)
+    case False{}:
+      casoSim(String.eq(v, "sim"), p, itens)
+
+def decideEmp(+v: String, p: Maybe<List<&2, Char>>,
+              +itens: List<&2, D.Item>) -> Portao:
+  casoBool(String.eq(v, "nao"), v, p, itens)
+
+def passoPacote(e: Maybe<List<&2, Char>>, p: Maybe<List<&2, Char>>,
+                +itens: List<&2, D.Item>) -> Portao:
+  match e:
+    case None{}:
+      Falhou{EmpacotadoInvalido{}}
+    case Some{+es}:
+      decideEmp(String.from_list(es), p, itens)
+
+def ehPacote(b: Bool, +ls: List<&2, List<&2, Char>>,
+             +itens: List<&2, D.Item>) -> Portao:
+  match b:
+    case False{}:
+      NaoAvaliado{}
+    case True{}:
+      passoPacote(T.campo("empacotado", ls), T.campo("partes", ls), itens)
+
+def avaliaPacote(tipo: String, +ls: List<&2, List<&2, Char>>,
+                 +itens: List<&2, D.Item>) -> Portao:
+  ehPacote(String.eq(tipo, "pacote"), ls, itens)
+
 # --- a cadeia (de baixo para cima) -----------------------------------------
 
-def isentaLicenca(b: Bool, cp: Portao, rp: Portao, pr: Portao,
+def isentaLicenca(b: Bool, cp: Portao, rp: Portao, pp: Portao, pr: Portao,
                   +ls: List<&2, List<&2, Char>>,
                   +itens: List<&2, D.Item>) -> Portoes:
   match b:
     case True{}:
-      soLicenca(cp, rp, pr, Passou{})
+      soLicenca(cp, rp, pp, pr, Passou{})
     case False{}:
-      soLicenca(cp, rp, pr, avaliaLicenca(T.campo("licenca", ls), itens))
+      soLicenca(cp, rp, pp, pr, avaliaLicenca(T.campo("licenca", ls), itens))
 
-def aposPrazo(cp: Portao, rp: Portao, pr: Portao, tipo: String,
+def aposPrazo(cp: Portao, rp: Portao, pp: Portao, pr: Portao, tipo: String,
               +ls: List<&2, List<&2, Char>>,
               +itens: List<&2, D.Item>) -> Portoes:
   match pr:
     case Falhou{m}:
-      soPrazo(cp, rp, pr)
+      soPrazo(cp, rp, pp, pr)
     case _:
-      isentaLicenca(String.eq(tipo, "licenca"), cp, rp, pr, ls, itens)
+      isentaLicenca(String.eq(tipo, "licenca"), cp, rp, pp, pr, ls, itens)
 
 def portaoDe(b: Bool) -> Portao:
   match b:
@@ -617,28 +724,28 @@ def portaoDe(b: Bool) -> Portao:
     case False{}:
       Falhou{PrazoInvalido{}}
 
-def fimPrazo(cp: Portao, rp: Portao, b: Bool, tipo: String,
+def fimPrazo(cp: Portao, rp: Portao, pp: Portao, b: Bool, tipo: String,
              +ls: List<&2, List<&2, Char>>,
              +itens: List<&2, D.Item>) -> Portoes:
-  aposPrazo(cp, rp, portaoDe(b), tipo, ls, itens)
+  aposPrazo(cp, rp, pp, portaoDe(b), tipo, ls, itens)
 
-def campoPrazo(cp: Portao, rp: Portao, v: Maybe<List<&2, Char>>, tipo: String,
+def campoPrazo(cp: Portao, rp: Portao, pp: Portao, v: Maybe<List<&2, Char>>, tipo: String,
                +ls: List<&2, List<&2, Char>>,
                +itens: List<&2, D.Item>) -> Portoes:
   match v:
     case None{}:
-      aposPrazo(cp, rp, Falhou{PrazoInvalido{}}, tipo, ls, itens)
+      aposPrazo(cp, rp, pp, Falhou{PrazoInvalido{}}, tipo, ls, itens)
     case Some{+cs}:
-      fimPrazo(cp, rp, Bool.and(prazoOk(String.from_list(cs)), faixaOk(String.from_list(cs))), tipo, ls, itens)
+      fimPrazo(cp, rp, pp, Bool.and(prazoOk(String.from_list(cs)), faixaOk(String.from_list(cs))), tipo, ls, itens)
 
-def passoPrazo(cp: Portao, rp: Portao, decl: Bool, tipo: String,
+def passoPrazo(cp: Portao, rp: Portao, pp: Portao, decl: Bool, tipo: String,
                +ls: List<&2, List<&2, Char>>,
                +itens: List<&2, D.Item>) -> Portoes:
   match decl:
     case True{}:
-      campoPrazo(cp, rp, T.campo("prazo", ls), tipo, ls, itens)
+      campoPrazo(cp, rp, pp, T.campo("prazo", ls), tipo, ls, itens)
     case False{}:
-      aposPrazo(cp, rp, Passou{}, tipo, ls, itens)
+      aposPrazo(cp, rp, pp, Passou{}, tipo, ls, itens)
 
 def depoisOrdem(b: Bool, +tipo: String, +ls: List<&2, List<&2, Char>>,
                 +itens: List<&2, D.Item>) -> Portoes:
@@ -646,6 +753,7 @@ def depoisOrdem(b: Bool, +tipo: String, +ls: List<&2, List<&2, Char>>,
     case True{}:
       passoPrazo(avaliaMidia(tipo, avaliaConteudo(tipo, ls, itens), ls, itens),
                  avaliaReuniao(tipo, ls, itens),
+                 avaliaPacote(tipo, ls, itens),
                  String.eq(tipo, "declaracao"), tipo, ls, itens)
     case False{}:
       soForma()
@@ -681,13 +789,14 @@ def portoes(+texto: String, +itens: List<&2, D.Item>) -> Portoes:
 
 def passou(p: Portoes) -> Bool:
   match p:
-    case P{especie, forma, conteudo, reuniao, prazo, licenca}:
+    case P{especie, forma, conteudo, reuniao, pacote, prazo, licenca}:
       Bool.not(
         Bool.or(ehFalhou(especie),
           Bool.or(ehFalhou(forma),
             Bool.or(ehFalhou(conteudo),
               Bool.or(ehFalhou(reuniao),
-                Bool.or(ehFalhou(prazo), ehFalhou(licenca)))))))
+                Bool.or(ehFalhou(pacote),
+                  Bool.or(ehFalhou(prazo), ehFalhou(licenca))))))))
 
 def mot6(l: Portao) -> Maybe<Motivo>:
   match l:
@@ -734,7 +843,7 @@ def mot1(f: Portao, esp: Portao, c: Portao, r: Portao, pr: Portao,
 
 def motivo(p: Portoes) -> Maybe<Motivo>:
   match p:
-    case P{especie, forma, conteudo, reuniao, prazo, licenca}:
+    case P{especie, forma, conteudo, reuniao, pacote, prazo, licenca}:
       mot1(forma, especie, conteudo, reuniao, prazo, licenca)
 
 # --- veredito derivado -----------------------------------------------------
@@ -766,14 +875,14 @@ def vereditoDe(+p: Portoes) -> Veredito:
 def fimPrazoSoForma(b: Bool) -> Portoes:
   match b:
     case True{}:
-      P{Passou{}, Passou{}, NaoAvaliado{}, NaoAvaliado{}, Passou{}, NaoAvaliado{}}
+      P{Passou{}, Passou{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, Passou{}, NaoAvaliado{}}
     case False{}:
-      P{Passou{}, Passou{}, NaoAvaliado{}, NaoAvaliado{}, Falhou{PrazoInvalido{}}, NaoAvaliado{}}
+      P{Passou{}, Passou{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, Falhou{PrazoInvalido{}}, NaoAvaliado{}}
 
 def campoPrazoSoForma(v: Maybe<List<&2, Char>>) -> Portoes:
   match v:
     case None{}:
-      P{Passou{}, Passou{}, NaoAvaliado{}, NaoAvaliado{}, Falhou{PrazoInvalido{}}, NaoAvaliado{}}
+      P{Passou{}, Passou{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, Falhou{PrazoInvalido{}}, NaoAvaliado{}}
     case Some{+cs}:
       fimPrazoSoForma(Bool.and(prazoOk(String.from_list(cs)), faixaOk(String.from_list(cs))))
 
@@ -782,7 +891,7 @@ def passoPrazoSoForma(decl: Bool, +ls: List<&2, List<&2, Char>>) -> Portoes:
     case True{}:
       campoPrazoSoForma(T.campo("prazo", ls))
     case False{}:
-      P{Passou{}, Passou{}, NaoAvaliado{}, NaoAvaliado{}, Passou{}, NaoAvaliado{}}
+      P{Passou{}, Passou{}, NaoAvaliado{}, NaoAvaliado{}, NaoAvaliado{}, Passou{}, NaoAvaliado{}}
 
 def depoisOrdemSoForma(b: Bool, tipo: String,
                        +ls: List<&2, List<&2, Char>>) -> Portoes:

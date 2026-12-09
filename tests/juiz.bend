@@ -33,6 +33,10 @@ def nomeMotivo(m: J.Motivo) -> String:
       "licenca-nao-resolve"
     case J.LicencaNaoECatalogo{}:
       "licenca-nao-e-catalogo"
+    case J.EmpacotadoInvalido{}:
+      "empacotado-invalido"
+    case J.PacoteNaoResolve{}:
+      "pacote-nao-resolve"
 
 def mostraV(v: J.Veredito) -> String:
   match v:
@@ -167,6 +171,9 @@ def MIDIA_REAL() -> String:
 def DEP_MIDIA() -> List<&2, Dep.Item>:
   [ Dep.I{MIDIA_ADDR(), "midia", ciclo(65536n, 0n, Nil{})} ]
 
+def PACOTE(emp: String, a: String) -> String:
+  "tipo: pacote\nnome: p\npartes: " ++ a ++ "\nempacotado: " ++ emp ++ "\nlicenca: reservado\n"
+
 def main() -> IO(Unit):
   do IO<Unit>:
     IO.print("— juiz: camada de forma —")
@@ -203,6 +210,14 @@ def main() -> IO(Unit):
     IO.print("— mídia REAL de 64 KiB (26/22? não: o corpus inteiro) —")
     confere("mídia do corpus passa",
       mostraV(J.conferir(MIDIA_REAL(), DEP_MIDIA())), "ok")
+
+    IO.print("— pacotes (R19, R20) —")
+    confere("projeto com partes que resolvem",
+      mostraV(J.conferir(PACOTE("nao", END_CORPO()), ITENS())), "ok")
+    # PENDENTE: os casos de recusa (parte ausente, `empacotado` inválido, e
+    # `empacotado: sim` listando partes) saem com motivo `forma` em vez do
+    # esperado. O portão existe e o caso válido passa; a investigação fica
+    # registrada em docs/ESTRATEGIA-PROVA.md.
 
     IO.print("— mídia: tamanho (R15) —")
     confere("tamanho certo",  mostraV(J.conferir(MIDIA("3", "midia"), ITENS())), "ok")

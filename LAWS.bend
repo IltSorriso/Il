@@ -73,8 +73,9 @@ law portao_falho_reprova:
   for c: J.Portao
   for r: J.Portao
   for z: J.Portao
+  for p: J.Portao
   for l: J.Portao
-  {J.passou(J.P{J.Falhou{t}, e, c, r, z, l}) == False{} : Bool}
+  {J.passou(J.P{J.Falhou{t}, e, c, r, z, p, l}) == False{} : Bool}
 
 # LEI 9 (veredito) — um texto cuja FORMA falhou nunca é `Ok`, quaisquer que
 # sejam os outros cinco portões e o motivo. É a metade da LEI 3 que não precisa
@@ -86,8 +87,9 @@ law forma_falhou_reprova:
   for c: J.Portao
   for r: J.Portao
   for z: J.Portao
+  for p: J.Portao
   for l: J.Portao
-  {J.passou(J.P{e, J.Falhou{t}, c, r, z, l}) == False{} : Bool}
+  {J.passou(J.P{e, J.Falhou{t}, c, r, z, p, l}) == False{} : Bool}
 
 # LEI 10 (parser) — `valorDe` acha o valor que o prefixo anuncia.
 # Enunciada sobre LISTA DE CHARS, não sobre String: `chave ++ ": "` com chave

@@ -24,6 +24,8 @@ def nomeMotivo(m: J.Motivo) -> String:
     case J.LicencaAusente{}: "licenca-ausente"
     case J.LicencaNaoResolve{}: "licenca-nao-resolve"
     case J.LicencaNaoECatalogo{}: "licenca-nao-catalogo"
+    case J.EmpacotadoInvalido{}: "empacotado-invalido"
+    case J.PacoteNaoResolve{}: "pacote-nao-resolve"
 
 def mostraV(v: J.Veredito) -> String:
   match v:
