@@ -1,8 +1,11 @@
 # gerados
 *.olean
 *.c
+# ...mas o efeito C do Il é ESCRITO À MÃO, não gerado:
+!nucleo/effs/*.c
 *.gpu
 build/
+out/
 
 # editores
 \#*\#
