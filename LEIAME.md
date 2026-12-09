@@ -97,6 +97,54 @@ combustível, `+` no pattern — estão em
 
 ---
 
+## Uso
+
+```bash
+# verificar um acervo inteiro (o depósito é montado com TODOS os arquivos)
+bend cli.bend corpus/*
+
+# um objeto só
+bend cli.bend corpus/blake3:80e9979a153677f0b5ca3e83772212c235eddac2a707d0a602476d1d65c28491
+
+# o mesmo, pelo atalho
+make verificar
+```
+
+Saída, para cada arquivo:
+
+```
+  arquivo   blake3:80e9979a…  (30 bytes)
+  endereço  blake3:80e9979a…        ← recalculado dos bytes
+  nome      ok                      ← o nome do arquivo BATE com o endereço
+  veredito  (não é bolha — só o endereço)
+```
+
+O que cada linha diz:
+
+| linha | o que verifica |
+|---|---|
+| `endereço` | o BLAKE3 dos bytes, calculado agora |
+| `nome` | `ok` ou `DIVERGE` — se o nome do arquivo é o endereço dos bytes |
+| `veredito` | `Ok`, `Erro: <motivo>`, ou "não é bolha" |
+
+**Passe o acervo inteiro, não arquivo por arquivo.** O depósito é montado com
+todos os arquivos de uma vez, então uma bolha que cita outra (um `conteudo`, uma
+`licenca`, as `partes` de uma obra) só resolve se a citada também estiver na
+lista. Verificar um arquivo isolado é o teste mais fraco possível.
+
+Exemplo real, no corpus deste repositório:
+
+```
+bend cli.bend corpus/*      # 22 arquivos, 1,4 s
+
+  22 nomes ok
+  10 Ok · 9 não-bolha
+   1 tamanho-divergente · 1 reuniao-quebrada · 1 prazo-invalido · 1 conteudo-ausente
+```
+
+Os quatro erros são **intencionais** no corpus: são os objetos quebrados de
+propósito, cada um com um motivo diferente.
+
 ## Estado
 
 Verificado por `make tudo` (97 testes, 11/11 mutantes, kernel verde) e por
